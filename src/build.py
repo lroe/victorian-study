@@ -518,11 +518,11 @@ function stepCharacter(dt) {{
   const a = charAnim;
   a.modeTime += dt;
 
-  // Natural blinking
+  // Natural calm blinking (infrequent so eyes feel poised and steady!)
   a.blinkTimer -= dt;
   if (a.blinkTimer <= 0) {{
-    if (!a.isBlinking) {{ a.isBlinking = true; a.blinkTimer = 0.13; }}
-    else {{ a.isBlinking = false; a.blinkTimer = 2.6 + Math.random() * 2.8; }}
+    if (!a.isBlinking) {{ a.isBlinking = true; a.blinkTimer = 0.12; }}
+    else {{ a.isBlinking = false; a.blinkTimer = 4.6 + Math.random() * 3.2; }}
   }}
 
   if (a.mode === 'walk_in') {{
@@ -696,7 +696,7 @@ function drawFirelightFlicker(pulse) {{
   gGlow(191, 200, 56, 255, 132, 36, 0.24 * inten);
   gGlow(191, 229, 74, 255, 146, 48, 0.16 * inten);
   gGlow(134, 198, 42, 255, 128, 38, 0.08 * inten);
-  gGlow(292, 142, 32, 255, 145, 58, 0.075 * inten);
+  gGlow(272, 138, 36, 255, 145, 58, 0.075 * inten);
   ctx.restore();
 }}
 
@@ -711,12 +711,61 @@ function drawChandelierGlow() {{
   ctx.restore();
 }}
 
+function drawCandleFlames() {{
+  if (!state.showFire) return;
+  [155, 227].forEach((cx, i) => {{
+    const flick = Math.sin(simTime * 10.2 + i * 2.4) * 0.6 + Math.cos(simTime * 17.5 + i) * 0.4;
+    const tipX = cx + (flick > 0.35 ? 1 : (flick < -0.35 ? -1 : 0));
+    const h = flick > 0.2 ? 5 : 4;
+    // Soft warm amber halo
+    if (state.showGlow) {{
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(cx, 112, 1, cx, 112, 14);
+      g.addColorStop(0, 'rgba(255, 195, 85, 0.30)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 14, 98, 28, 28);
+      ctx.restore();
+    }}
+    // Crisp tiny pixel taper flame
+    ctx.fillStyle = '#e85f14';
+    ctx.fillRect(cx - 1, 112, 3, 2);
+    ctx.fillStyle = '#ffbe3d';
+    ctx.fillRect(cx, 114 - h, 1, h);
+    ctx.fillRect(tipX, 114 - h, 1, 2);
+    ctx.fillStyle = '#fff6c4';
+    ctx.fillRect(cx, 112, 1, 2);
+  }});
+}}
+
 function drawTvOverlay() {{
   if (state.tvMode === 0) return;
-  const sx = 281, sy = 65, sw = 129, sh = 92;
+  const {{ x: sx, y: sy, width: sw, height: sh }} = MANIFEST.tv_screen;
   ctx.save();
-  ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 12); ctx.clip();
+  ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 4); ctx.clip();
   if (state.tvMode === 1) {{
+    // Clean presentation slide preview!
+    ctx.fillStyle = '#182126';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.fillStyle = '#e89b3c';
+    ctx.fillRect(sx + 10, sy + 12, sw - 20, 2);
+    ctx.fillStyle = '#f2e8d5';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('PRESENTATION DECK', sx + 12, sy + 28);
+    ctx.fillStyle = '#9bb5bf';
+    ctx.font = '8px monospace';
+    ctx.fillText('• Exact 192 x 108 (16:9)', sx + 14, sy + 42);
+    ctx.fillText('• Clean 10x -> 1920 x 1080', sx + 14, sy + 53);
+    // Crisp mini bar chart visual tucked cleanly in bottom area
+    const bars = [18, 28, 22, 36, 30];
+    bars.forEach((bh, i) => {{
+      ctx.fillStyle = i === 3 ? '#e89b3c' : '#4a8599';
+      ctx.fillRect(sx + 24 + i * 30, sy + sh - 10 - bh, 18, bh);
+    }});
+    ctx.fillStyle = '#394f59';
+    ctx.fillRect(sx + 12, sy + sh - 9, sw - 24, 1);
+  }} else if (state.tvMode === 2) {{
     for (let y = sy; y < sy + sh; y += 2)
       for (let x = sx; x < sx + sw; x += 2) {{
         const v = Math.random() > 0.5 ? 170 + Math.floor(Math.random()*80) : 25 + Math.floor(Math.random()*65);
@@ -724,19 +773,20 @@ function drawTvOverlay() {{
         ctx.fillRect(x, y, 2, 2);
       }}
     ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fillRect(sx, sy + Math.floor((simTime * 38) % sh), sw, 5);
+    ctx.fillRect(sx, sy + Math.floor((simTime * 38) % sh), sw, 6);
   }} else {{
     const cols = ['#d6c8a8','#d6b448','#4fa8a3','#4d9c52','#9e4c8d','#b83932','#354e94'];
     const bw = Math.ceil(sw / cols.length);
-    cols.forEach((c, i) => {{ ctx.fillStyle = c; ctx.globalAlpha = 0.72; ctx.fillRect(sx + i*bw, sy, bw, Math.floor(sh*0.72)); }});
-    ctx.fillStyle = '#1b1d20'; ctx.globalAlpha = 0.78; ctx.fillRect(sx, sy + Math.floor(sh*0.72), sw, Math.ceil(sh*0.28));
-    ctx.globalAlpha = 0.28; ctx.fillStyle = '#000';
+    cols.forEach((c, i) => {{ ctx.fillStyle = c; ctx.globalAlpha = 0.78; ctx.fillRect(sx + i*bw, sy, bw, Math.floor(sh*0.72)); }});
+    ctx.fillStyle = '#1b1d20'; ctx.globalAlpha = 0.82; ctx.fillRect(sx, sy + Math.floor(sh*0.72), sw, Math.ceil(sh*0.28));
+    ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
     for (let y = sy; y < sy + sh; y += 2) ctx.fillRect(sx, y, sw, 1);
   }}
-  ctx.globalAlpha = 0.22; ctx.fillStyle = '#e8f0e4';
-  ctx.beginPath(); ctx.ellipse(sx + 20, sy + 20, 18, 6, -0.58, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.16; ctx.fillStyle = '#e8f0e4';
+  ctx.beginPath(); ctx.ellipse(sx + 24, sy + 20, 22, 6, -0.52, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  ctx.fillStyle = '#ff5b2e'; ctx.fillRect(431, 167, 2, 2);
+  // Power LED on slim right control strip
+  ctx.fillStyle = '#ff5b2e'; ctx.fillRect(454, 166, 2, 2);
 }}
 
 function renderScene() {{
@@ -755,6 +805,7 @@ function renderScene() {{
     ctx.fillRect(181, 209, 2, 1); ctx.fillRect(195, 208, 2, 1); ctx.fillRect(202, 210, 2, 1);
     drawGrateBarsOverlay();
   }}
+  drawCandleFlames();
 
   ctx.drawImage(images.armchair, 0, 0);
 
@@ -890,9 +941,9 @@ document.getElementById('chk-grid').onchange = e => state.showGrid = e.target.ch
 document.getElementById('chk-retro').onchange = e => state.retroStep = e.target.checked;
 document.getElementById('rng-fire').oninput = e => state.fireIntensity = parseFloat(e.target.value);
 
-const tvLabels = ['Off', 'Static', 'Test Card'];
+const tvLabels = ['Off', 'Slide', 'Static', 'Test Card'];
 document.getElementById('btn-tv').onclick = e => {{
-  state.tvMode = (state.tvMode + 1) % 3;
+  state.tvMode = (state.tvMode + 1) % 4;
   e.target.textContent = tvLabels[state.tvMode];
   e.target.classList.toggle('active', state.tvMode > 0);
 }};
@@ -1029,7 +1080,7 @@ def main():
             'opening_x0': 166, 'opening_y0': 158, 'opening_x1': 216, 'opening_y1': 217,
             'fire_x0': 168, 'fire_y0': 160, 'fire_x1': 214, 'fire_y1': 212,
         },
-        'tv_screen': {'x': 281, 'y': 65, 'width': 129, 'height': 92},
+        'tv_screen': {'x': 252, 'y': 42, 'width': 192, 'height': 108, 'aspect_ratio': '16:9'},
         'character_sitting': anchor,
         'character_standing': {'file': 'character_standing.png', 'width': 54, 'height': 122, 'feet_y': 116},
         'char_walk_sheet': {'file': 'char_walk_sheet.png', 'frames': 8, 'frame_w': 52, 'frame_h': 122, 'walk_speed_px_s': 46},

@@ -23,10 +23,11 @@
     "fire_y1": 212
   },
   "tv_screen": {
-    "x": 281,
-    "y": 65,
-    "width": 129,
-    "height": 92
+    "x": 252,
+    "y": 42,
+    "width": 192,
+    "height": 108,
+    "aspect_ratio": "16:9"
   },
   "character_sitting": {
     "room_x": 58,

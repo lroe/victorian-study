@@ -614,38 +614,105 @@ def draw_mantel_and_fireplace(c: PixelCanvas):
     draw_tribal_mask_and_spear(c)
     draw_treasure_map(c)
 
-    # 5 miniature framed portraits/sketches sitting on mantel (y: 120..134)
-    pic_xs = [151, 168, 185, 202, 219]
-    for i, px in enumerate(pic_xs):
-        py, pw, ph = 120, 11, 14
-        c.rect(px + 1, py + 1, px + pw + 1, py + ph + 1, rgba(16, 9, 6, 130))
-        c.rect(px, py, px + pw, py + ph, PAL['wal_dd'])
-        c.rect_outline(px + 1, py + 1, px + pw - 1, py + ph - 1, PAL['brass_d'])
-        c.rect(px + 2, py + 2, px + pw - 2, py + ph - 2, hex_rgb('#38332f'))
-        mx, my = px + 3, py + 3
-        if i == 0:
-            c.rect(mx, my, mx + 5, my + 8, hex_rgb('#6e655b'))
-            c.fill_ellipse(mx + 2.5, my + 2.5, 1.5, 1.8, hex_rgb('#d8c8b0'))
-            c.rect(mx + 1, my + 5, mx + 4, my + 8, hex_rgb('#211c1a'))
-        elif i == 1:
-            c.rect(mx, my, mx + 5, my + 4, hex_rgb('#8c887d'))
-            c.rect(mx, my + 4, mx + 5, my + 8, hex_rgb('#3c4a4e'))
-            c.px(mx + 2, my + 3, hex_rgb('#eee8d8'))
-            c.px(mx + 2, my + 2, hex_rgb('#eee8d8'))
-            c.rect(mx + 1, my + 4, mx + 4, my + 5, hex_rgb('#291c15'))
-        elif i == 2:
-            c.rect(mx, my, mx + 5, my + 8, hex_rgb('#5c5249'))
-            c.fill_ellipse(mx + 2.5, my + 3, 1.5, 2.0, hex_rgb('#c8b8a0'))
-            c.rect(mx + 1, my + 5, mx + 4, my + 8, hex_rgb('#362b26'))
-        elif i == 3:
-            c.rect(mx, my, mx + 5, my + 8, hex_rgb('#a1988a'))
-            c.fill_poly([(mx, my + 7), (mx + 2.5, my + 2), (mx + 5, my + 7)], hex_rgb('#46423d'))
-            c.px(mx + 2, my + 2, hex_rgb('#ebe4d6'))
-        else:
-            c.rect(mx, my, mx + 5, my + 8, hex_rgb('#73695c'))
-            c.fill_ellipse(mx + 2.5, my + 2.5, 1.4, 1.7, hex_rgb('#decab4'))
-            c.rect(mx + 2, my + 1, mx + 4, my + 2, hex_rgb('#2e2018'))
-            c.rect(mx + 1, my + 5, mx + 4, my + 8, hex_rgb('#4d352e'))
+    # Cozy Victorian mantel decor sitting on shelf (y: 112..134) — replaces the 5 tiny frames!
+    # 1. Left antique brass taper candlestick (x=156, base y=134)
+    def draw_candlestick(cx):
+        # Soft cast shadow behind candlestick
+        c.rect(cx - 2, 118, cx + 4, 134, rgba(18, 9, 6, 85))
+        # Wide stepped brass saucer base
+        c.rect(cx - 4, 132, cx + 5, 134, PAL['brass_d'])
+        c.rect(cx - 3, 131, cx + 4, 132, PAL['brass_l'])
+        c.px(cx - 2, 131, PAL['brass_hi'])
+        # Turned slender stem & drip cup
+        c.rect(cx - 1, 125, cx + 2, 131, PAL['brass_m'])
+        c.px(cx, 126, PAL['brass_hi'])
+        c.rect(cx - 2, 124, cx + 3, 126, PAL['brass_l'])
+        c.px(cx - 1, 124, PAL['brass_spec'])
+        # Ivory beeswax taper candle with subtle wax drip
+        c.rect(cx - 1, 115, cx + 2, 124, hex_rgb('#dfd2b8'))
+        c.rect(cx + 1, 115, cx + 2, 124, hex_rgb('#b8a686'))
+        c.px(cx - 1, 115, hex_rgb('#fff5de'))
+        c.px(cx - 2, 118, hex_rgb('#ebe0c8'))  # tiny wax drip
+        c.px(cx - 2, 119, hex_rgb('#cbbba0'))
+        # Dark wick (live animated flame is rendered in index.html at (cx, 112)!)
+        c.px(cx, 114, PAL['ink'])
+
+    draw_candlestick(155)
+    draw_candlestick(227)
+
+    # 2. Small leather-bound book stack & tiny brass magnifying/spyglass trinket (left of clock: x=163..179)
+    c.rect(164, 130, 179, 134, hex_rgb('#214231'))  # dark forest bottom book
+    c.rect(164, 130, 179, 131, hex_rgb('#45755a'))
+    c.rect(165, 132, 178, 133, PAL['brass_l'])      # gold spine band
+    c.rect(165, 126, 178, 130, hex_rgb('#5c231c'))  # crimson top book
+    c.rect(165, 126, 178, 127, hex_rgb('#944034'))
+    c.rect(167, 128, 176, 129, hex_rgb('#d8c7a3'))  # pages edge hint
+    # Tiny brass inkwell sitting atop book stack
+    c.rect(170, 122, 174, 126, PAL['brass_d'])
+    c.rect(171, 122, 173, 125, PAL['brass_m'])
+    c.px(171, 121, PAL['brass_hi'])
+    # Tiny cream feather quill angling gracefully upward from inkwell
+    c.line(172, 121, 176, 114, hex_rgb('#ebe2cf'))
+    c.px(175, 115, hex_rgb('#c9bfa8'))
+    c.px(176, 114, hex_rgb('#fff8ea'))
+
+    # 3. Ornate carved mahogany & brass Victorian arched mantel clock (center x=191, y=111..134)
+    c.rect(182, 113, 202, 135, rgba(16, 8, 6, 115))  # soft drop shadow
+    # Tiny brass claw feet
+    c.rect(183, 132, 185, 134, PAL['brass_l'])
+    c.rect(197, 132, 199, 134, PAL['brass_l'])
+    # Stepped mahogany plinth base
+    c.rect(181, 130, 201, 133, PAL['mah_m'])
+    c.rect(181, 130, 201, 131, PAL['mah_hi'])
+    c.rect(182, 132, 200, 133, PAL['mah_dd'])
+    # Main arched wooden clock case
+    c.rect(183, 118, 199, 130, PAL['mah_m'])
+    c.rect(183, 118, 184, 130, PAL['mah_l'])
+    c.rect(198, 118, 199, 130, PAL['mah_dd'])
+    c.fill_ellipse(191, 118, 8.0, 6.5, PAL['mah_m'])
+    c.fill_ellipse(191, 118, 6.5, 5.2, PAL['mah_d'])
+    # Top antique brass finial knob
+    c.px(191, 110, PAL['brass_spec'])
+    c.rect(190, 111, 193, 112, PAL['brass_l'])
+    # Round cream enamel dial face with brass bezel ring
+    c.fill_ellipse(191, 121, 5.2, 5.2, PAL['brass_l'])
+    c.fill_ellipse(191, 121, 4.2, 4.2, hex_rgb('#f2e8d0'))
+    # Crisp 12/3/6/9 dial ticks & tiny clock hands (10:10 classic aesthetic!)
+    c.px(191, 118, PAL['ink'])
+    c.px(191, 124, PAL['ink'])
+    c.px(188, 121, PAL['ink'])
+    c.px(194, 121, PAL['ink'])
+    c.line(191, 121, 189, 119, PAL['ink'])
+    c.line(191, 121, 193, 119, PAL['ink'])
+    c.px(191, 121, PAL['brass_d'])
+    # Lower carved brass keyhole / pendulum trim
+    c.rect(189, 127, 193, 129, PAL['brass_d'])
+    c.px(191, 128, PAL['brass_hi'])
+
+    # 4. Potted trailing ivy / fern in small terracotta & brass planter (right of clock: x=204..219)
+    # Terracotta pot resting at y=134
+    c.fill_poly([(207, 127), (217, 127), (215, 134), (209, 134)], hex_rgb('#8c3d22'))
+    c.line(208, 128, 209, 133, hex_rgb('#b85c37'))
+    c.line(216, 128, 215, 133, hex_rgb('#522011'))
+    c.rect(206, 125, 218, 127, hex_rgb('#a84d2a'))
+    c.rect(206, 125, 218, 126, hex_rgb('#cf6f46'))
+    # Lush layered sage-green & emerald fern/ivy fronds draping over pot lip!
+    f_dd = hex_rgb('#1d3b1c')
+    f_d  = hex_rgb('#2e5c29')
+    f_m  = hex_rgb('#4a8239')
+    f_l  = hex_rgb('#72ab4f')
+    fronds = [
+        (212, 120, f_d), (211, 118, f_m), (213, 117, f_l), (210, 116, f_l), (214, 119, f_m),
+        (209, 121, f_d), (208, 119, f_m), (207, 122, f_dd), (206, 123, f_m), (205, 125, f_l),
+        (215, 121, f_d), (216, 120, f_m), (217, 122, f_l), (218, 124, f_d), (219, 126, f_m),
+        (211, 123, f_m), (213, 122, f_l), (214, 124, f_dd), (209, 124, f_l), (210, 125, f_m),
+        (216, 125, f_l), (217, 127, f_d), (218, 128, f_m), (206, 127, f_d), (205, 128, f_dd),
+    ]
+    for fx, fy, col in fronds:
+        c.rect(fx, fy, fx + 2, fy + 2, col)
+    c.px(212, 117, hex_rgb('#9ed16b'))
+    c.px(216, 121, hex_rgb('#9ed16b'))
+    c.px(208, 120, hex_rgb('#9ed16b'))
 
     # Heavy molded mantelpiece shelf
     c.rect(141, 134, 242, 135, PAL['stone_hi'])

@@ -612,7 +612,7 @@ def _build_seated_layers():
         'head_smile': make_head(1, False, False),
         'head_blink': make_head(0, True, False),
         'head_talk1': make_head(2, False, False),
-        'head_talk2': make_head(3, False, True),
+        'head_talk2': make_head(3, False, False),  # locked calm brows — zero eyelid/brow strobing!
     }
 
     # Composite final relaxed seated pose (head tucked behind shirt collar, locked thigh + shin + seamless arms!)
