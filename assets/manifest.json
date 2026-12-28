@@ -1,0 +1,64 @@
+{
+  "canvas_size": {
+    "width": 480,
+    "height": 270
+  },
+  "aspect_ratio": "16:9",
+  "layers_order": [
+    "room_bg.png",
+    "procedural_fire (inside fireplace box)",
+    "armchair.png",
+    "character (animated walk_in -> pause_turn -> sit_down -> live procedural talk/idle)",
+    "curtain_fg.png (left entrance occlusion)",
+    "chandelier.png"
+  ],
+  "fireplace": {
+    "opening_x0": 166,
+    "opening_y0": 158,
+    "opening_x1": 216,
+    "opening_y1": 217,
+    "fire_x0": 168,
+    "fire_y0": 160,
+    "fire_x1": 214,
+    "fire_y1": 212
+  },
+  "tv_screen": {
+    "x": 281,
+    "y": 65,
+    "width": 129,
+    "height": 92
+  },
+  "character_sitting": {
+    "room_x": 60,
+    "room_y": 140,
+    "width": 96,
+    "height": 118,
+    "pipe_tip_room_x": 97,
+    "pipe_tip_room_y": 176,
+    "seat_center_room_x": 94,
+    "seat_center_room_y": 205,
+    "planted_foot_room_x": 118,
+    "planted_foot_room_y": 250
+  },
+  "character_standing": {
+    "file": "character_standing.png",
+    "width": 52,
+    "height": 114,
+    "feet_y": 110
+  },
+  "char_walk_sheet": {
+    "file": "char_walk_sheet.png",
+    "frames": 8,
+    "frame_w": 48,
+    "frame_h": 114,
+    "walk_speed_px_s": 46
+  },
+  "char_sit_transition_sheet": {
+    "file": "char_sit_transition_sheet.png",
+    "frames": 6,
+    "frame_w": 96,
+    "frame_h": 118,
+    "room_x": 60,
+    "room_y": 140
+  }
+}
