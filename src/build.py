@@ -25,6 +25,7 @@ from room_right import (
 )
 from room_left import draw_chandelier, draw_armchair
 from char_rig import build_sprite_sheets
+from tv_fullscreen import draw_tv_fullscreen_frame, draw_tv_fullscreen_glass_bg, TV_FS_SCREEN, TV_FS_LED
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(ROOT, 'assets')
@@ -228,15 +229,21 @@ def generate_html(layers_b64, manifest, ref_b64):
   <section id="view-room" class="view active">
     <div class="controls anim-bar">
       <div class="ctrl-group">
+        <span style="color:var(--muted); font-size:11px;">CAM:</span>
+        <button id="cam-main" class="cam-btn active" title="Full room (Key: 1)">1 Main Room</button>
+        <button id="cam-tv" class="cam-btn" title="Fullscreen silver TV frame (Key: 2)">2 TV Focus</button>
+        <button id="cam-avatar" class="cam-btn" title="Close-up on avatar &amp; fireplace (Key: 3)">3 Avatar + Fire</button>
+      </div>
+      <div class="ctrl-group">
         <button id="btn-walk-sit" class="primary">&#9654; Walk In &amp; Sit</button>
         <button id="btn-sit-idle">Sit &amp; Relax</button>
-        <button id="btn-talk">Talk (Relaxed)</button>
+        <button id="btn-talk">Talk</button>
         <button id="btn-walk-loop">Walk Loop</button>
         <span class="state-pill" id="state-pill">STATE: RELAXED IDLE</span>
       </div>
       <div class="ctrl-group">
         <input type="text" id="inp-line" value="Ah, nothing beats a warm hearth and a good story." placeholder="Type dialog line..." />
-        <button id="btn-speak">Speak Line</button>
+        <button id="btn-speak">Speak</button>
         <label class="chk"><input type="checkbox" id="chk-bubble" checked> Bubble</label>
       </div>
     </div>
@@ -339,6 +346,12 @@ def generate_html(layers_b64, manifest, ref_b64):
         <button data-dl="chandelier">Download chandelier.png</button>
       </div>
       <div class="asset-card">
+        <div class="card-cap">Fullscreen Silver CRT Bezel Frame</div>
+        <div class="checker"><img id="ast-tv-fs" style="width:100%;" alt="TV Fullscreen Frame" /></div>
+        <div class="asset-meta"><span>480 &times; 270 px</span><span>Inner 16:9: 384&times;216</span></div>
+        <button data-dl="tv_frame_fullscreen">Download tv_frame_fullscreen.png</button>
+      </div>
+      <div class="asset-card">
         <div class="card-cap">Empty Room Background</div>
         <div class="checker"><img id="ast-room-empty" style="width:100%;" alt="Empty room" /></div>
         <div class="asset-meta"><span>480 &times; 270 px</span><span>No character / no fire</span></div>
@@ -368,6 +381,20 @@ const stage = document.getElementById('stage');
 const ctx = stage.getContext('2d', {{ alpha: false }});
 ctx.imageSmoothingEnabled = false;
 
+// Offscreen full-room buffer so Camera Mode 3 (Avatar + Fire) crops razor-sharp live pixels!
+const roomBuf = document.createElement('canvas');
+roomBuf.width = W; roomBuf.height = H;
+const rctx = roomBuf.getContext('2d', {{ alpha: false }});
+rctx.imageSmoothingEnabled = false;
+
+// Offscreen 192x108 live TV buffer (exact 1x in the room, crisp 2x in TV Focus camera!)
+const TV_W = 192, TV_H = 108;
+const tvBuf = document.createElement('canvas');
+tvBuf.width = TV_W; tvBuf.height = TV_H;
+const tctx = tvBuf.getContext('2d');
+tctx.imageSmoothingEnabled = false;
+let tvNoiseTick = -1;
+
 // ---- PROCEDURAL PIXEL FIRE ENGINE ----
 const fireBox = MANIFEST.fireplace;
 const FW = fireBox.fire_x1 - fireBox.fire_x0;
@@ -396,6 +423,7 @@ const state = {{
   showChar: true, showFire: true, showGlow: true,
   showLamp: true, showGrid: false, retroStep: true, fireIntensity: 1.0,
   tvMode: 0, zoom: 'fit', showBubble: true,
+  camera: 'main', // 'main' | 'tv' | 'avatar'
 }};
 
 // ---- DISNEY-PRINCIPLE LAYERED PUPPET ANIMATION STATE MACHINE ----
@@ -739,58 +767,226 @@ function drawCandleFlames() {{
   }});
 }}
 
+function drawTvSlide(t) {{
+  // Clean 16:9 broadcast slide at native 192x108 (crisp 2x pixels in TV Focus!)
+  t.fillStyle = '#16212a';
+  t.fillRect(0, 0, TV_W, TV_H);
+  // subtle vignette bands
+  t.fillStyle = '#1c2a34';
+  t.fillRect(0, 0, TV_W, 6);
+  t.fillStyle = '#e89b3c';
+  t.fillRect(10, 10, TV_W - 20, 2);
+  t.fillStyle = '#f2e8d5';
+  t.font = 'bold 12px monospace';
+  t.fillText('PRESENTATION DECK', 12, 29);
+  t.fillStyle = '#e89b3c';
+  t.font = 'bold 8px monospace';
+  t.fillText('CH 03', TV_W - 46, 29);
+  t.fillStyle = '#9bb5bf';
+  t.font = '8px monospace';
+  t.fillText('\u2022 Exact 16:9 CRT Canvas', 14, 45);
+  t.fillText('\u2022 2x Pixel-Crisp TV Focus', 14, 57);
+  // crisp mini bar chart
+  const bars = [16, 26, 20, 34, 28];
+  bars.forEach((bh, i) => {{
+    t.fillStyle = i === 3 ? '#e89b3c' : '#4a8599';
+    t.fillRect(24 + i * 30, 98 - bh, 18, bh);
+    t.fillStyle = i === 3 ? '#f6c37a' : '#6fa7ba';
+    t.fillRect(24 + i * 30, 98 - bh, 18, 1);
+  }});
+  t.fillStyle = '#394f59';
+  t.fillRect(12, 98, TV_W - 24, 1);
+  // footer broadcast strip (static accent + tiny pulsing live dot)
+  t.fillStyle = '#22323c';
+  t.fillRect(0, 101, TV_W, 7);
+  t.fillStyle = '#e89b3c';
+  t.fillRect(12, 104, 18, 1);
+  t.fillStyle = '#4a8599';
+  t.fillRect(34, 104, 54, 1);
+  t.fillStyle = '#2f434f';
+  t.fillRect(92, 104, TV_W - 104, 1);
+  if (Math.sin(simTime * 4.2) > 0) {{
+    t.fillStyle = '#ff5b2e';
+    t.fillRect(TV_W - 8, 103, 2, 2);
+  }}
+}}
+
+function drawTvStatic(t) {{
+  const tick = Math.floor(simTime * 15);
+  if (tick !== tvNoiseTick) {{
+    tvNoiseTick = tick;
+    t.fillStyle = '#0b0c0c';
+    t.fillRect(0, 0, TV_W, TV_H);
+    for (let y = 0; y < TV_H; y += 2) {{
+      for (let x = 0; x < TV_W; x += 2) {{
+        const r = Math.random();
+        const v = r > 0.62 ? 150 + Math.floor(Math.random() * 100) : (r > 0.25 ? 55 + Math.floor(Math.random() * 80) : 12 + Math.floor(Math.random() * 35));
+        t.fillStyle = `rgb(${{v}},${{v + (Math.random() < 0.2 ? 8 : 0)}},${{v}})`;
+        t.fillRect(x, y, 2, 2);
+      }}
+    }}
+  }}
+  // rolling vertical-hold tear band
+  const rollY = Math.floor(((simTime * 74) % (TV_H + 24)) - 12);
+  t.fillStyle = 'rgba(255,255,255,0.22)';
+  t.fillRect(0, rollY, TV_W, 5);
+  t.fillStyle = 'rgba(0,0,0,0.28)';
+  t.fillRect(0, rollY + 5, TV_W, 3);
+  t.fillStyle = 'rgba(255,255,255,0.10)';
+  t.fillRect(0, rollY - 3, TV_W, 2);
+}}
+
+function drawTvTestCard(t) {{
+  // Classic illustrated VICTORIA test card, hand-drawn at 192x108
+  t.fillStyle = '#20262a';
+  t.fillRect(0, 0, TV_W, TV_H);
+  // main colour bars (top 62 rows)
+  const bars = ['#cfcfcf', '#cfcf32', '#32cfcf', '#32cf32', '#cf32cf', '#cf3232', '#3232cf'];
+  const bw = TV_W / bars.length;
+  bars.forEach((c, i) => {{
+    t.fillStyle = c;
+    t.fillRect(Math.round(i * bw), 0, Math.ceil(bw), 62);
+  }});
+  // reversed narrow chroma strip
+  const rev = ['#3232cf', '#111114', '#cf32cf', '#111114', '#32cfcf', '#111114', '#cfcfcf'];
+  rev.forEach((c, i) => {{
+    t.fillStyle = c;
+    t.fillRect(Math.round(i * bw), 62, Math.ceil(bw), 7);
+  }});
+  // staircase / pluge row
+  const steps = ['#111114', '#2c2c30', '#515157', '#77777d', '#a0a0a6', '#c9c9cf', '#ffffff'];
+  const sw = TV_W / steps.length;
+  steps.forEach((c, i) => {{
+    t.fillStyle = c;
+    t.fillRect(Math.round(i * sw), 69, Math.ceil(sw), 9);
+  }});
+  // bottom band with pulsing sweep
+  t.fillStyle = '#171b1e';
+  t.fillRect(0, 78, TV_W, 30);
+  // centre reticle: circle + crosshair + centre box
+  const cx = TV_W / 2, cy = 47;
+  t.strokeStyle = 'rgba(14,14,16,0.88)';
+  t.lineWidth = 2;
+  t.beginPath(); t.arc(cx, cy, 33, 0, Math.PI * 2); t.stroke();
+  t.lineWidth = 1;
+  t.beginPath(); t.arc(cx, cy, 23, 0, Math.PI * 2); t.stroke();
+  t.beginPath(); t.moveTo(cx, 2); t.lineTo(cx, 78); t.stroke();
+  t.beginPath(); t.moveTo(cx - 58, cy); t.lineTo(cx + 58, cy); t.stroke();
+  // diagonal resolution wedges in corners
+  t.strokeStyle = 'rgba(255,255,255,0.55)';
+  for (let k = 0; k < 4; k++) {{
+    t.beginPath(); t.moveTo(cx - 34 - k * 3, cy - 30); t.lineTo(cx - 34 - k * 3, cy + 30); t.stroke();
+    t.beginPath(); t.moveTo(cx + 34 + k * 3, cy - 30); t.lineTo(cx + 34 + k * 3, cy + 30); t.stroke();
+  }}
+  // centre station ident plate
+  t.fillStyle = '#111416';
+  t.fillRect(cx - 28, cy - 5, 56, 11);
+  t.fillStyle = '#e89b3c';
+  t.font = 'bold 9px monospace';
+  t.textAlign = 'center';
+  t.fillText('VICTORIA', cx, cy + 3);
+  t.textAlign = 'left';
+  // bottom band labels
+  t.fillStyle = '#d8cfae';
+  t.font = 'bold 9px monospace';
+  t.fillText('TEST CARD', 8, 93);
+  t.fillStyle = '#8fa3ad';
+  t.font = '8px monospace';
+  t.fillText('16:9  \u2022  480i', 8, 103);
+  t.textAlign = 'right';
+  t.fillStyle = '#e89b3c';
+  t.fillText('CH 03', TV_W - 8, 93);
+  t.fillStyle = '#8fa3ad';
+  t.fillText(Math.floor(simTime * 1.0).toString().padStart(2, '0') + ':' + String(Math.floor((simTime * 60) % 60)).padStart(2, '0'), TV_W - 8, 103);
+  t.textAlign = 'left';
+  // sweeping sync pulse along bottom
+  t.fillStyle = '#39454b';
+  t.fillRect(0, 78, TV_W, 1);
+}}
+
+function renderTvBuffer() {{
+  if (state.tvMode === 0) return;
+  tctx.save();
+  tctx.globalAlpha = 1;
+  if (state.tvMode === 1) drawTvSlide(tctx);
+  else if (state.tvMode === 2) drawTvStatic(tctx);
+  else drawTvTestCard(tctx);
+  tctx.restore();
+  // subtle raster scanlines (1 logical px every other row)
+  tctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+  for (let y = 1; y < TV_H; y += 2) tctx.fillRect(0, y, TV_W, 1);
+}}
+
+function drawTvGlassGlare(sx, sy, sw, sh, radius) {{
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, radius); ctx.clip();
+  ctx.fillStyle = 'rgba(236, 244, 234, 0.075)';
+  ctx.beginPath();
+  ctx.moveTo(sx + sw * 0.05, sy); ctx.lineTo(sx + sw * 0.20, sy);
+  ctx.lineTo(sx + sw * 0.03, sy + sh); ctx.lineTo(sx - sw * 0.12, sy + sh);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(236, 244, 234, 0.045)';
+  ctx.beginPath();
+  ctx.moveTo(sx + sw * 0.25, sy); ctx.lineTo(sx + sw * 0.285, sy);
+  ctx.lineTo(sx + sw * 0.115, sy + sh); ctx.lineTo(sx + sw * 0.08, sy + sh);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}}
+
 function drawTvOverlay() {{
   if (state.tvMode === 0) return;
   const {{ x: sx, y: sy, width: sw, height: sh }} = MANIFEST.tv_screen;
   ctx.save();
   ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 4); ctx.clip();
-  if (state.tvMode === 1) {{
-    // Clean presentation slide preview!
-    ctx.fillStyle = '#182126';
-    ctx.fillRect(sx, sy, sw, sh);
-    ctx.fillStyle = '#e89b3c';
-    ctx.fillRect(sx + 10, sy + 12, sw - 20, 2);
-    ctx.fillStyle = '#f2e8d5';
-    ctx.font = 'bold 11px monospace';
-    ctx.fillText('PRESENTATION DECK', sx + 12, sy + 28);
-    ctx.fillStyle = '#9bb5bf';
-    ctx.font = '8px monospace';
-    ctx.fillText('• Exact 192 x 108 (16:9)', sx + 14, sy + 42);
-    ctx.fillText('• Clean 10x -> 1920 x 1080', sx + 14, sy + 53);
-    // Crisp mini bar chart visual tucked cleanly in bottom area
-    const bars = [18, 28, 22, 36, 30];
-    bars.forEach((bh, i) => {{
-      ctx.fillStyle = i === 3 ? '#e89b3c' : '#4a8599';
-      ctx.fillRect(sx + 24 + i * 30, sy + sh - 10 - bh, 18, bh);
-    }});
-    ctx.fillStyle = '#394f59';
-    ctx.fillRect(sx + 12, sy + sh - 9, sw - 24, 1);
-  }} else if (state.tvMode === 2) {{
-    for (let y = sy; y < sy + sh; y += 2)
-      for (let x = sx; x < sx + sw; x += 2) {{
-        const v = Math.random() > 0.5 ? 170 + Math.floor(Math.random()*80) : 25 + Math.floor(Math.random()*65);
-        ctx.fillStyle = `rgba(${{v}},${{v}},${{v}},0.85)`;
-        ctx.fillRect(x, y, 2, 2);
-      }}
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fillRect(sx, sy + Math.floor((simTime * 38) % sh), sw, 6);
-  }} else {{
-    const cols = ['#d6c8a8','#d6b448','#4fa8a3','#4d9c52','#9e4c8d','#b83932','#354e94'];
-    const bw = Math.ceil(sw / cols.length);
-    cols.forEach((c, i) => {{ ctx.fillStyle = c; ctx.globalAlpha = 0.78; ctx.fillRect(sx + i*bw, sy, bw, Math.floor(sh*0.72)); }});
-    ctx.fillStyle = '#1b1d20'; ctx.globalAlpha = 0.82; ctx.fillRect(sx, sy + Math.floor(sh*0.72), sw, Math.ceil(sh*0.28));
-    ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
-    for (let y = sy; y < sy + sh; y += 2) ctx.fillRect(sx, y, sw, 1);
-  }}
-  ctx.globalAlpha = 0.16; ctx.fillStyle = '#e8f0e4';
-  ctx.beginPath(); ctx.ellipse(sx + 24, sy + 20, 22, 6, -0.52, 0, Math.PI * 2); ctx.fill();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tvBuf, 0, 0, TV_W, TV_H, sx, sy, sw, sh);
   ctx.restore();
-  // Power LED on slim right control strip
+  drawTvGlassGlare(sx, sy, sw, sh, 4);
   ctx.fillStyle = '#ff5b2e'; ctx.fillRect(454, 166, 2, 2);
+}}
+
+function renderTvFullscreenCamera() {{
+  const fs = MANIFEST.tv_fullscreen_screen;
+  // 1. Unlit convex sage glass OR active live TV picture (exact crisp 2x pixels!)
+  if (state.tvMode === 0) {{
+    ctx.drawImage(images.tv_fullscreen_glass, 0, 0);
+  }} else {{
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tvBuf, 0, 0, TV_W, TV_H, fs.x, fs.y, fs.width, fs.height);
+    drawTvGlassGlare(fs.x, fs.y, fs.width, fs.height, 14);
+  }}
+  // 2. Illustrated walnut + antique brushed-silver CRT bezel on top
+  ctx.drawImage(images.tv_frame_fullscreen, 0, 0);
+  // 3. Glowing power LED + soft halo on the bottom bezel when the set is on
+  if (state.tvMode > 0) {{
+    const led = MANIFEST.tv_fullscreen_led;
+    const g = ctx.createRadialGradient(led.x, led.y, 0.5, led.x, led.y, 11);
+    g.addColorStop(0, 'rgba(255, 120, 48, 0.85)');
+    g.addColorStop(0.35, 'rgba(255, 84, 36, 0.42)');
+    g.addColorStop(1, 'rgba(255, 70, 30, 0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.fillRect(led.x - 12, led.y - 12, 24, 24);
+    ctx.restore();
+    ctx.fillStyle = '#ff7a3c';
+    ctx.fillRect(led.x - 1, led.y - 1, 3, 3);
+    ctx.fillStyle = '#ffe0b0';
+    ctx.fillRect(led.x, led.y, 1, 1);
+  }}
 }}
 
 function renderScene() {{
   if (loadedCount < keys.length) return;
+  renderTvBuffer();
+
+  // CAMERA MODE 2: Dedicated Illustrated Fullscreen Silver TV Frame!
+  if (state.camera === 'tv') {{
+    renderTvFullscreenCamera();
+    return;
+  }}
+
+  // Render full room scene cleanly onto `ctx` first
   ctx.drawImage(images.room_bg, 0, 0);
   drawTvOverlay();
 
@@ -823,11 +1019,10 @@ function renderScene() {{
       ctx.drawImage(images.char_sit_transition_sheet, charAnim.sitFrame * 100, 0, 100, 124, SX, SY, 100, 124);
     }} else {{
       drawLayeredSeatedPuppet();
-      drawSpeechBubble(charAnim.dialogText);
+      if (state.camera === 'main') drawSpeechBubble(charAnim.dialogText);
     }}
   }}
 
-  // Foreground far-left curtain so character enters cleanly from behind it!
   ctx.drawImage(images.curtain_fg, 0, 0);
 
   if (state.showLamp) {{
@@ -837,6 +1032,51 @@ function renderScene() {{
   if (state.showFire && state.showGlow) {{
     drawFirelightFlicker(0.88 + 0.14 * Math.sin(simTime * 8.1) + 0.08 * Math.sin(simTime * 19.3));
   }}
+
+  // CAMERA MODE 3: Pixel-Crisp 2x Close-Up on Avatar + Crackling Fireplace! (240x135 -> 480x270)
+  if (state.camera === 'avatar') {{
+    const cam = MANIFEST.camera_avatar_crop;
+    rctx.imageSmoothingEnabled = false;
+    rctx.drawImage(stage, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(roomBuf, cam.x, cam.y, cam.width, cam.height, 0, 0, W, H);
+    // Crisp native-resolution speech bubble placed top-right, tail pointing at the avatar!
+    if (state.showBubble && charAnim.dialogText && charAnim.mode === 'talk') {{
+      const shown = charAnim.dialogText.slice(0, charAnim.dialogChars);
+      if (shown) {{
+        ctx.save();
+        ctx.font = 'bold 10px monospace';
+        const words = shown.split(' ');
+        const lines = []; let cur = '';
+        for (const w of words) {{
+          if ((cur + ' ' + w).trim().length <= 24) cur = (cur + ' ' + w).trim();
+          else {{ lines.push(cur); cur = w; }}
+        }}
+        if (cur) lines.push(cur);
+        const tw = Math.max(...lines.map(l => l.length)) * 6 + 2;
+        const bw = Math.min(190, tw + 18);
+        const bh = lines.length * 13 + 11;
+        const bx = W - bw - 14, by = 12;
+        ctx.fillStyle = '#18100c';
+        ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+        // tail on the left side, pointing down-left toward the avatar's head
+        ctx.beginPath();
+        ctx.moveTo(bx + 1, by + bh - 26); ctx.lineTo(bx - 12, by + bh - 14); ctx.lineTo(bx + 1, by + bh - 6);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f2e6cf';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.beginPath();
+        ctx.moveTo(bx, by + bh - 24); ctx.lineTo(bx - 8, by + bh - 14); ctx.lineTo(bx, by + bh - 8);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#b89f76'; ctx.fillRect(bx, by + bh - 2, bw, 2);
+        ctx.fillStyle = '#1f120b';
+        lines.forEach((ln, i) => ctx.fillText(ln, bx + 9, by + 14 + i * 13));
+        ctx.restore();
+      }}
+    }}
+    return;
+  }}
+
   if (state.showGrid) {{
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 16) {{ ctx.beginPath(); ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,H); ctx.stroke(); }}
@@ -894,6 +1134,7 @@ for (const k of keys) {{
       document.getElementById('ast-char-side').src = ASSETS.character_side_idle;
       document.getElementById('ast-chair').src = ASSETS.armchair;
       document.getElementById('ast-lamp').src = ASSETS.chandelier;
+      document.getElementById('ast-tv-fs').src = ASSETS.tv_frame_fullscreen;
       document.getElementById('ast-room-empty').src = ASSETS.room_empty;
       document.getElementById('cmp-ref-img').src = ASSETS.ref;
       document.getElementById('cmp-side-ref').src = ASSETS.ref;
@@ -986,9 +1227,28 @@ document.getElementById('cmp-side-btn').onclick = e => {{
   document.getElementById('cmp-side-wrap').style.display = 'grid';
 }};
 
+function setCamera(cam) {{
+  state.camera = cam;
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('cam-' + cam).classList.add('active');
+  // Nice touch: switching to TV Focus auto-powers the set onto the test card if it was off
+  if (cam === 'tv' && state.tvMode === 0) {{
+    state.tvMode = 3;
+    const b = document.getElementById('btn-tv');
+    b.textContent = tvLabels[state.tvMode];
+    b.classList.add('active');
+  }}
+}}
+document.getElementById('cam-main').onclick = () => setCamera('main');
+document.getElementById('cam-tv').onclick = () => setCamera('tv');
+document.getElementById('cam-avatar').onclick = () => setCamera('avatar');
+
 window.addEventListener('keydown', e => {{
   if (document.activeElement.tagName === 'INPUT') return;
-  if (e.key === 'w' || e.key === 'W') setMode('walk_in');
+  if (e.key === '1') setCamera('main');
+  else if (e.key === '2') setCamera('tv');
+  else if (e.key === '3') setCamera('avatar');
+  else if (e.key === 'w' || e.key === 'W') setMode('walk_in');
   else if (e.key === 's' || e.key === 'S') setMode('sit_idle');
   else if (e.key === 't' || e.key === 'T') document.getElementById('btn-talk').click();
 }});
@@ -1022,6 +1282,14 @@ def main():
     lamp = PixelCanvas(W, H)
     draw_chandelier(lamp)
     lamp.save(os.path.join(ASSETS_DIR, 'chandelier.png'))
+
+    tv_fs_frame = PixelCanvas(W, H)
+    draw_tv_fullscreen_frame(tv_fs_frame)
+    tv_fs_frame.save(os.path.join(ASSETS_DIR, 'tv_frame_fullscreen.png'))
+
+    tv_fs_glass = PixelCanvas(W, H)
+    draw_tv_fullscreen_glass_bg(tv_fs_glass)
+    tv_fs_glass.save(os.path.join(ASSETS_DIR, 'tv_fullscreen_glass.png'))
 
     chair = PixelCanvas(W, H)
     draw_armchair(chair)
@@ -1081,6 +1349,10 @@ def main():
             'fire_x0': 168, 'fire_y0': 160, 'fire_x1': 214, 'fire_y1': 212,
         },
         'tv_screen': {'x': 252, 'y': 42, 'width': 192, 'height': 108, 'aspect_ratio': '16:9'},
+        'tv_fullscreen_screen': TV_FS_SCREEN,
+        'tv_fullscreen_led': TV_FS_LED,
+        'camera_avatar_crop': {'x': 6, 'y': 116, 'width': 240, 'height': 135, 'aspect_ratio': '16:9', 'scale': 2},
+        'camera_modes': ['main', 'tv', 'avatar'],
         'character_sitting': anchor,
         'character_standing': {'file': 'character_standing.png', 'width': 54, 'height': 122, 'feet_y': 116},
         'char_walk_sheet': {'file': 'char_walk_sheet.png', 'frames': 8, 'frame_w': 52, 'frame_h': 122, 'walk_speed_px_s': 46},
@@ -1096,6 +1368,8 @@ def main():
         'curtain_fg': to_b64_png(curtain_fg.to_image()),
         'armchair': to_b64_png(chair.to_image()),
         'chandelier': to_b64_png(lamp.to_image()),
+        'tv_frame_fullscreen': to_b64_png(tv_fs_frame.to_image()),
+        'tv_fullscreen_glass': to_b64_png(tv_fs_glass.to_image()),
         'character_sitting': to_b64_png(rig['sitting'].to_image()),
         'character_standing': to_b64_png(rig['stand_front'].to_image()),
         'character_side_idle': to_b64_png(rig['side_idle'].to_image()),

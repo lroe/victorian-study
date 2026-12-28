@@ -29,6 +29,30 @@
     "height": 108,
     "aspect_ratio": "16:9"
   },
+  "tv_fullscreen_screen": {
+    "x": 48,
+    "y": 27,
+    "width": 384,
+    "height": 216,
+    "aspect_ratio": "16:9"
+  },
+  "tv_fullscreen_led": {
+    "x": 404,
+    "y": 253
+  },
+  "camera_avatar_crop": {
+    "x": 6,
+    "y": 116,
+    "width": 240,
+    "height": 135,
+    "aspect_ratio": "16:9",
+    "scale": 2
+  },
+  "camera_modes": [
+    "main",
+    "tv",
+    "avatar"
+  ],
   "character_sitting": {
     "room_x": 58,
     "room_y": 134,
