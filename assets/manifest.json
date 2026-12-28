@@ -8,7 +8,7 @@
     "room_bg.png",
     "procedural_fire (inside fireplace box)",
     "armchair.png",
-    "character (animated walk_in -> pause_turn -> sit_down -> live procedural talk/idle)",
+    "character (animated walk_in -> pause_turn -> sit_down -> layered puppet talk/idle)",
     "curtain_fg.png (left entrance occlusion)",
     "chandelier.png"
   ],
@@ -29,36 +29,52 @@
     "height": 92
   },
   "character_sitting": {
-    "room_x": 60,
-    "room_y": 140,
-    "width": 96,
-    "height": 118,
-    "pipe_tip_room_x": 97,
-    "pipe_tip_room_y": 176,
-    "seat_center_room_x": 94,
-    "seat_center_room_y": 205,
-    "planted_foot_room_x": 118,
+    "room_x": 58,
+    "room_y": 134,
+    "width": 100,
+    "height": 124,
+    "seat_center_room_x": 91,
+    "seat_center_room_y": 206,
+    "planted_foot_room_x": 117,
     "planted_foot_room_y": 250
   },
   "character_standing": {
     "file": "character_standing.png",
-    "width": 52,
-    "height": 114,
-    "feet_y": 110
+    "width": 54,
+    "height": 122,
+    "feet_y": 116
   },
   "char_walk_sheet": {
     "file": "char_walk_sheet.png",
     "frames": 8,
-    "frame_w": 48,
-    "frame_h": 114,
+    "frame_w": 52,
+    "frame_h": 122,
     "walk_speed_px_s": 46
   },
   "char_sit_transition_sheet": {
     "file": "char_sit_transition_sheet.png",
     "frames": 6,
-    "frame_w": 96,
-    "frame_h": 118,
-    "room_x": 60,
-    "room_y": 140
-  }
+    "frame_w": 100,
+    "frame_h": 124,
+    "room_x": 58,
+    "room_y": 134
+  },
+  "seated_puppet_layers": [
+    "seated_puppet/shadow.png",
+    "seated_puppet/leg_back.png",
+    "seated_puppet/torso.png",
+    "seated_puppet/leg_cross_thigh.png",
+    "seated_puppet/leg_cross_shin_0.png",
+    "seated_puppet/leg_cross_shin_1.png",
+    "seated_puppet/leg_cross_shin_2.png",
+    "seated_puppet/arm_lap.png",
+    "seated_puppet/arm_lap_talk.png",
+    "seated_puppet/arm_rest.png",
+    "seated_puppet/arm_rest_talk.png",
+    "seated_puppet/head_idle.png",
+    "seated_puppet/head_smile.png",
+    "seated_puppet/head_blink.png",
+    "seated_puppet/head_talk1.png",
+    "seated_puppet/head_talk2.png"
+  ]
 }

@@ -1,4 +1,4 @@
-"""Build all pixel-art layers, character animation sheets, and standalone animated index.html."""
+"""Build all pixel-art layers, Disney character animation sheets, and standalone animated index.html."""
 
 import base64
 import io
@@ -62,12 +62,13 @@ def make_static_fire_preview(canvas: PixelCanvas):
 
 def generate_html(layers_b64, manifest, ref_b64):
     manifest_json = json.dumps(manifest, indent=2)
+    assets_js_lines = ',\n'.join(f'  {k}: "{v}"' for k, v in layers_b64.items())
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Victorian Study — Animated Pixel Art Room &amp; Gentleman Character</title>
+<title>Victorian Study — Disney-Animated Pixel Art Room &amp; Gentleman</title>
 <style>
   :root {{
     --bg: #0f0b09;
@@ -90,14 +91,9 @@ def generate_html(layers_b64, manifest, ref_b64):
     align-items: center;
   }}
   header {{
-    width: 100%;
-    max-width: 1380px;
-    padding: 12px 20px 9px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    width: 100%; max-width: 1380px; padding: 12px 20px 9px;
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 10px;
     border-bottom: 1px solid var(--panel-border);
   }}
   .title {{ display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }}
@@ -120,7 +116,7 @@ def generate_html(layers_b64, manifest, ref_b64):
   input[type="text"] {{
     font-family: inherit; font-size: 12px; background: #120d0a; color: var(--text);
     border: 1px solid var(--panel-border); border-radius: 4px; padding: 5px 8px;
-    width: 240px; max-width: 100%;
+    width: 245px; max-width: 100%;
   }}
   input[type="text"]:focus {{ outline: none; border-color: var(--accent); }}
   main {{
@@ -155,7 +151,7 @@ def generate_html(layers_b64, manifest, ref_b64):
   .state-pill {{
     font-size: 11px; padding: 2px 8px; border-radius: 10px;
     background: #120d0a; border: 1px solid #4a3524; color: #f0bc72;
-    min-width: 118px; text-align: center;
+    min-width: 124px; text-align: center;
   }}
   label.chk {{ display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }}
   input[type="checkbox"] {{ accent-color: var(--accent); cursor: pointer; }}
@@ -163,7 +159,6 @@ def generate_html(layers_b64, manifest, ref_b64):
   .view {{ display: none; width: 100%; }}
   .view.active {{ display: flex; flex-direction: column; gap: 10px; align-items: center; }}
 
-  /* Compare view */
   .compare-box {{
     position: relative; width: 960px; max-width: 100%; aspect-ratio: 16 / 9;
     border: 1px solid var(--panel-border); overflow: hidden; user-select: none; background: #000;
@@ -185,7 +180,6 @@ def generate_html(layers_b64, manifest, ref_b64):
   .compare-side .card img, .compare-side .card canvas {{ width: 100%; height: auto; display: block; image-rendering: pixelated; }}
   .card-cap {{ font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }}
 
-  /* Assets inspector */
   .asset-grid {{
     width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;
   }}
@@ -220,7 +214,7 @@ def generate_html(layers_b64, manifest, ref_b64):
   <div class="title">
     <h1>Victorian Study</h1>
     <span class="badge">480 &times; 270 Pixel Art</span>
-    <span class="badge">Walk In &bull; Sit Down &bull; Procedural Talking</span>
+    <span class="badge">Disney Walk &bull; Sit Transition &bull; Layered Puppet Talk</span>
   </div>
   <div class="tabs">
     <button id="tab-room" class="active">Live Room</button>
@@ -232,15 +226,13 @@ def generate_html(layers_b64, manifest, ref_b64):
 <main>
   <!-- VIEW 1: LIVE ROOM -->
   <section id="view-room" class="view active">
-    <!-- Character Animation Choreography Controls -->
     <div class="controls anim-bar">
       <div class="ctrl-group">
         <button id="btn-walk-sit" class="primary">&#9654; Walk In &amp; Sit</button>
         <button id="btn-sit-idle">Sit &amp; Relax</button>
         <button id="btn-talk">Talk (Relaxed)</button>
-        <button id="btn-puff">Take Puff</button>
         <button id="btn-walk-loop">Walk Loop</button>
-        <span class="state-pill" id="state-pill">STATE: SITTING</span>
+        <span class="state-pill" id="state-pill">STATE: RELAXED IDLE</span>
       </div>
       <div class="ctrl-group">
         <input type="text" id="inp-line" value="Ah, nothing beats a warm hearth and a good story." placeholder="Type dialog line..." />
@@ -249,13 +241,11 @@ def generate_html(layers_b64, manifest, ref_b64):
       </div>
     </div>
 
-    <!-- Room & Layer Controls -->
     <div class="controls">
       <div class="ctrl-group">
         <label class="chk"><input type="checkbox" id="chk-char" checked> Character</label>
-        <label class="chk"><input type="checkbox" id="chk-fire" checked> Fire</label>
-        <label class="chk"><input type="checkbox" id="chk-glow" checked> Firelight</label>
-        <label class="chk"><input type="checkbox" id="chk-smoke" checked> Pipe Smoke</label>
+        <label class="chk"><input type="checkbox" id="chk-fire" checked> Procedural Fire</label>
+        <label class="chk"><input type="checkbox" id="chk-glow" checked> Firelight Flicker</label>
         <label class="chk"><input type="checkbox" id="chk-lamp" checked> Chandelier</label>
         <label class="chk"><input type="checkbox" id="chk-grid"> Grid</label>
       </div>
@@ -307,39 +297,39 @@ def generate_html(layers_b64, manifest, ref_b64):
   <section id="view-assets" class="view">
     <div class="asset-grid">
       <div class="asset-card wide">
-        <div class="card-cap">Side-Profile Walk Cycle Sprite Sheet (8 Frames &bull; 384 &times; 114 px)</div>
-        <div class="checker"><img id="ast-walk-sheet" style="width:768px; max-width:none;" alt="Walk sheet" /></div>
-        <div class="asset-meta"><span>8 frames &times; 48&times;114 px</span><span>Derived from charpose side profile</span></div>
+        <div class="card-cap">Disney 8-Frame Walk Cycle Sheet (416 &times; 122 px &bull; Contact &rarr; Down &rarr; Pass &rarr; Up)</div>
+        <div class="checker"><img id="ast-walk-sheet" style="width:832px; max-width:none;" alt="Walk sheet" /></div>
+        <div class="asset-meta"><span>8 frames &times; 52&times;122 px</span><span>Squash/stretch, heel-toe roll, coat tail drag</span></div>
         <button data-dl="char_walk_sheet">Download char_walk_sheet.png</button>
       </div>
       <div class="asset-card wide">
-        <div class="card-cap">Pivot &amp; Sit-Down Transition Sprite Sheet (6 Frames &bull; 576 &times; 118 px)</div>
-        <div class="checker"><img id="ast-sit-sheet" style="width:864px; max-width:none;" alt="Sit transition" /></div>
-        <div class="asset-meta"><span>6 frames &times; 96&times;118 px</span><span>Arrive &rarr; Turn &rarr; Descend &rarr; Cross Leg</span></div>
+        <div class="card-cap">Disney 6-Frame Sit-Down Transition Sheet (600 &times; 124 px)</div>
+        <div class="checker"><img id="ast-sit-sheet" style="width:900px; max-width:none;" alt="Sit transition" /></div>
+        <div class="asset-meta"><span>6 frames &times; 100&times;124 px</span><span>Arrive &rarr; Anticipate &rarr; Lean &rarr; Squash &rarr; Cross Leg</span></div>
         <button data-dl="char_sit_transition_sheet">Download char_sit_transition_sheet.png</button>
       </div>
       <div class="asset-card">
         <div class="card-cap">Gentleman — Sitting Relaxed</div>
-        <div class="checker"><img id="ast-char-sit" style="width:192px;" alt="Sitting" /></div>
-        <div class="asset-meta"><span>96 &times; 118 px</span><span>Anchor: (60, 140)</span></div>
+        <div class="checker"><img id="ast-char-sit" style="width:200px;" alt="Sitting" /></div>
+        <div class="asset-meta"><span>100 &times; 124 px</span><span>Anchor: (58, 134)</span></div>
         <button data-dl="character_sitting">Download character_sitting.png</button>
       </div>
       <div class="asset-card">
         <div class="card-cap">Gentleman — Standing Front Idle</div>
-        <div class="checker"><img id="ast-char-stand" style="width:120px;" alt="Standing" /></div>
-        <div class="asset-meta"><span>52 &times; 114 px</span><span>Derived from T-pose</span></div>
+        <div class="checker"><img id="ast-char-stand" style="width:128px;" alt="Standing" /></div>
+        <div class="asset-meta"><span>54 &times; 122 px</span><span>Bigger sculpted head &amp; hair</span></div>
         <button data-dl="character_standing">Download character_standing.png</button>
       </div>
       <div class="asset-card">
         <div class="card-cap">Gentleman — Side Profile Idle</div>
-        <div class="checker"><img id="ast-char-side" style="width:110px;" alt="Side idle" /></div>
-        <div class="asset-meta"><span>48 &times; 114 px</span><span>Right-facing walk base</span></div>
+        <div class="checker"><img id="ast-char-side" style="width:120px;" alt="Side idle" /></div>
+        <div class="asset-meta"><span>52 &times; 122 px</span><span>No pipe / clean chin</span></div>
         <button data-dl="character_side_idle">Download character_side_idle.png</button>
       </div>
       <div class="asset-card">
-        <div class="card-cap">Empty Wingback Armchair</div>
+        <div class="card-cap">Fixed Wingback Armchair (Empty)</div>
         <div class="checker"><img id="ast-chair" style="width:100%;" alt="Chair" /></div>
-        <div class="asset-meta"><span>480 &times; 270 px</span><span>Transparent PNG</span></div>
+        <div class="asset-meta"><span>480 &times; 270 px</span><span>Symmetrical rolled scrolls</span></div>
         <button data-dl="armchair">Download armchair.png</button>
       </div>
       <div class="asset-card">
@@ -366,17 +356,7 @@ def generate_html(layers_b64, manifest, ref_b64):
 const W = 480, H = 270;
 const MANIFEST = {manifest_json};
 const ASSETS = {{
-  room_bg: "{layers_b64['room_bg']}",
-  curtain_fg: "{layers_b64['curtain_fg']}",
-  armchair: "{layers_b64['armchair']}",
-  chandelier: "{layers_b64['chandelier']}",
-  character_shadow: "{layers_b64['character_shadow']}",
-  character_sitting: "{layers_b64['character_sitting']}",
-  character_standing: "{layers_b64['character_standing']}",
-  character_side_idle: "{layers_b64['character_side_idle']}",
-  char_walk_sheet: "{layers_b64['char_walk_sheet']}",
-  char_sit_transition_sheet: "{layers_b64['char_sit_transition_sheet']}",
-  room_empty: "{layers_b64['room_empty']}",
+{assets_js_lines},
   ref: "{ref_b64}",
 }};
 
@@ -403,9 +383,6 @@ const FIRE_RAMP = [
   [242,112,22,255],[255,166,40,255],[255,220,96,255],[255,248,196,255],
 ];
 const sparks = [];
-const smoke = [];
-let smokeTimer = 0;
-
 function spawnSpark() {{
   sparks.push({{
     x: fireBox.fire_x0 + 8 + Math.random() * (FW - 16),
@@ -414,71 +391,58 @@ function spawnSpark() {{
     life: 0.6 + Math.random() * 0.9, age: 0, phase: Math.random() * 6.28,
   }});
 }}
-function spawnSmoke(x, y, burst=false) {{
-  smoke.push({{
-    x: x + (Math.random() - 0.5) * (burst ? 2.5 : 1.0),
-    y: y,
-    vx: (burst ? 4.0 : 2.0) + Math.random() * 3.0,
-    vy: -(burst ? 9.5 : 7.0) - Math.random() * 4.0,
-    life: (burst ? 2.4 : 1.8) + Math.random() * 1.1,
-    age: 0, phase: Math.random() * 6.28,
-  }});
-}}
 
-// ---- GLOBAL VIEW STATE ----
 const state = {{
-  showChar: true, showFire: true, showGlow: true, showSmoke: true,
+  showChar: true, showFire: true, showGlow: true,
   showLamp: true, showGrid: false, retroStep: true, fireIntensity: 1.0,
   tvMode: 0, zoom: 'fit', showBubble: true,
 }};
 
-// ---- CHARACTER ANIMATION STATE MACHINE ----
-// Modes: 'sit_idle' | 'walk_in' | 'pause_turn' | 'sit_down' | 'talk' | 'walk_loop'
+// ---- DISNEY-PRINCIPLE LAYERED PUPPET ANIMATION STATE MACHINE ----
+const SX = MANIFEST.character_sitting.room_x; // 58
+const SY = MANIFEST.character_sitting.room_y; // 134
 const charAnim = {{
   mode: 'sit_idle',
   modeTime: 0,
-  walkX: -26,          // room X of walk frame top-left (starts hidden behind left curtain!)
+  walkX: -30,
   walkPhase: 0,
   sitFrame: 0,
-  // Live procedural seated & talking rig channels
-  talkActive: false,
+  // Talking / Expression / Gesture channels (swaps actual high-detail PNG puppet layers!)
   dialogText: '',
   dialogChars: 0,
   dialogTimer: 0,
-  mouth: 0,            // 0=closed, 1=half, 2=open
-  blinkTimer: 2.2,
+  headState: 'idle',    // idle | smile | blink | talk1 | talk2
+  lapArmUp: false,      // lap hand -> conversational chest gesture
+  restArmUp: false,     // armrest hand -> open conversational gesture
+  blinkTimer: 2.4,
   isBlinking: false,
-  browUp: false,
-  headNodY: 0,
-  breathY: 0,
-  footSway: 0,
-  // Pipe hand & armrest hand procedural gesture states
-  pipeTargetX: 91, pipeTargetY: 186,
-  pipeX: 91, pipeY: 186,
-  pipeTilt: 0,         // subtle wrist lift angle
-  armRTargetX: 130, armRTargetY: 188,
-  armRX: 130, armRY: 188,
-  armRGesture: 0,      // 0=rest, 1=tap, 2=conversational lift
-  gestureTimer: 0.8,
-  puffTimer: 0,        // >0 when drawing a puff from pipe
-  nextAutoPuff: 5.5,
-  pipeTipX: 97, pipeTipY: 176,
+  gestureTimer: 2.2,
+  // Calm occasional foot shift (rests motionless most of the time!)
+  footShiftTimer: 6.5,
+  footShiftActive: 0,
+  // Secondary motion & overlapping action offsets (integer pixel crispness!)
+  breathOff: 0,
+  headLagY: 0,
+  lapLagY: 0,
+  restLagY: 0,
+  shinFrame: 1,         // 0=tucked, 1=neutral, 2=extended (pivots cleanly from knee only!)
 }};
 
 function setMode(m) {{
   charAnim.mode = m;
   charAnim.modeTime = 0;
-  charAnim.talkActive = (m === 'talk');
   if (m === 'walk_in') {{
-    charAnim.walkX = -26;
+    charAnim.walkX = -30;
     charAnim.walkPhase = 0;
     charAnim.sitFrame = 0;
     charAnim.dialogChars = 0;
   }} else if (m === 'walk_loop') {{
-    charAnim.walkX = 40;
+    charAnim.walkX = 36;
     charAnim.walkPhase = 0;
   }} else if (m === 'sit_idle') {{
-    charAnim.puffTimer = 0;
+    charAnim.lapArmUp = false;
+    charAnim.restArmUp = false;
+    charAnim.headState = 'smile';
   }} else if (m === 'talk') {{
     charAnim.gestureTimer = 0.25;
   }}
@@ -486,16 +450,15 @@ function setMode(m) {{
 }}
 
 function updateAnimButtons() {{
-  const pill = document.getElementById('state-pill');
   const labels = {{
     walk_in: 'STATE: WALKING IN',
-    pause_turn: 'STATE: TURNING',
+    pause_turn: 'STATE: PIVOTING',
     sit_down: 'STATE: SITTING DOWN',
-    sit_idle: charAnim.puffTimer > 0 ? 'STATE: PUFFING PIPE' : 'STATE: RELAXED IDLE',
-    talk: charAnim.puffTimer > 0 ? 'STATE: PUFF & PAUSE' : 'STATE: TALKING',
+    sit_idle: 'STATE: RELAXED IDLE',
+    talk: 'STATE: TALKING',
     walk_loop: 'STATE: WALK LOOP',
   }};
-  pill.textContent = labels[charAnim.mode] || charAnim.mode;
+  document.getElementById('state-pill').textContent = labels[charAnim.mode] || charAnim.mode;
   document.getElementById('btn-talk').classList.toggle('active', charAnim.mode === 'talk');
   document.getElementById('btn-sit-idle').classList.toggle('active', charAnim.mode === 'sit_idle');
   document.getElementById('btn-walk-loop').classList.toggle('active', charAnim.mode === 'walk_loop');
@@ -542,7 +505,6 @@ function stepFire(dt) {{
     }}
   }}
   fireCtx.putImageData(fireImg, 0, 0);
-
   if (Math.random() < 0.35 * inten && sparks.length < 18) spawnSpark();
   for (let i = sparks.length - 1; i >= 0; i--) {{
     const s = sparks[i]; s.age += dt;
@@ -550,357 +512,133 @@ function stepFire(dt) {{
     s.y += s.vy * dt;
     if (s.age >= s.life || s.y < fireBox.fire_y0 - 4) sparks.splice(i, 1);
   }}
-  for (let i = smoke.length - 1; i >= 0; i--) {{
-    const p = smoke[i]; p.age += dt;
-    p.x += (p.vx + Math.sin(simTime * 2.5 + p.phase) * 4.5) * dt;
-    p.y += p.vy * dt;
-    if (p.age >= p.life) smoke.splice(i, 1);
-  }}
 }}
 
 function stepCharacter(dt) {{
   const a = charAnim;
   a.modeTime += dt;
 
-  // Natural blinking across all seated states
+  // Natural blinking
   a.blinkTimer -= dt;
   if (a.blinkTimer <= 0) {{
     if (!a.isBlinking) {{ a.isBlinking = true; a.blinkTimer = 0.13; }}
-    else {{ a.isBlinking = false; a.blinkTimer = 2.4 + Math.random() * 2.6; }}
+    else {{ a.isBlinking = false; a.blinkTimer = 2.6 + Math.random() * 2.8; }}
   }}
 
   if (a.mode === 'walk_in') {{
-    a.walkX += 46 * dt;          // smooth relaxed gentleman stroll
-    a.walkPhase += dt * 7.5;     // 8-frame walk cycle cadence
-    if (a.walkX >= 76) {{
-      a.walkX = 76;
+    a.walkX += 46 * dt;
+    a.walkPhase += dt * 7.8; // brisk relaxed gentleman cadence through Contact->Down->Pass->Up!
+    if (a.walkX >= 72) {{
+      a.walkX = 72;
       setMode('pause_turn');
     }}
   }} else if (a.mode === 'walk_loop') {{
     a.walkX += 46 * dt;
-    a.walkPhase += dt * 7.5;
-    if (a.walkX > 495) a.walkX = -32;
+    a.walkPhase += dt * 7.8;
+    if (a.walkX > 495) a.walkX = -38;
   }} else if (a.mode === 'pause_turn') {{
-    if (a.modeTime >= 0.34) setMode('sit_down');
+    if (a.modeTime >= 0.30) setMode('sit_down');
   }} else if (a.mode === 'sit_down') {{
-    // Frames 1 -> 2 -> 3 -> 4 -> 5 over ~1.05s
-    const idx = Math.min(5, 1 + Math.floor(a.modeTime / 0.21));
-    a.sitFrame = idx;
-    if (a.modeTime >= 1.15) {{
+    // Disney weighted timing: fast descent -> cushion squash hold -> smooth leg-cross settle!
+    const t = a.modeTime;
+    if (t < 0.18) a.sitFrame = 1;       // Anticipation pivot
+    else if (t < 0.38) a.sitFrame = 2;  // Forward lean descent
+    else if (t < 0.56) a.sitFrame = 3;  // Reach back onto scroll
+    else if (t < 0.80) a.sitFrame = 4;  // Cushion squash & lift leg!
+    else a.sitFrame = 5;                // Relaxed C-curve settle!
+    if (t >= 1.05) {{
       setMode('talk');
-      // Kick off welcome line automatically when he finishes sitting!
       a.dialogText = document.getElementById('inp-line').value.trim();
       a.dialogChars = 0;
       a.dialogTimer = 0;
     }}
   }} else {{
-    // SEATED (sit_idle or talk) — live procedural breathing, puffing, talking & hand gestures!
-    a.breathY = Math.sin(simTime * 1.9) > 0.55 ? -1 : 0;
-    a.footSway = Math.sin(simTime * (a.mode === 'talk' ? 3.2 : 1.5)) * (a.mode === 'talk' ? 1.5 : 0.7);
+    // SEATED PUPPET — calm, composed gentleman breathing & rare subtle foot shift!
+    const bPhase = simTime * 1.25;
+    a.breathOff = Math.sin(bPhase) > 0.62 ? -1 : 0;
+    // Head lags slightly behind chest breathing for relaxed calm weight
+    a.headLagY = Math.sin(bPhase - 0.75) > 0.68 ? -1 : 0;
 
-    // Pipe puff sequence
-    if (a.puffTimer > 0) {{
-      a.puffTimer -= dt;
-      a.pipeTargetX = 91; a.pipeTargetY = 171;
-      a.pipeTilt = -0.35;
-      a.mouth = 0;
-      a.browUp = false;
-      a.headNodY = 0;
-      if (a.puffTimer <= 0.12 && a.puffTimer > 0.02 && Math.random() < 0.65) {{
-        spawnSmoke(a.pipeTipX, a.pipeTipY, true);
+    // Crossed foot stays COMPLETELY STILL most of the time — shifts gently only once every ~7-11s!
+    if (a.footShiftActive > 0) {{
+      a.footShiftActive -= dt;
+      a.shinFrame = 2;
+      if (a.footShiftActive <= 0) {{
+        a.shinFrame = 1;
+        a.footShiftTimer = 7.0 + Math.random() * 4.5;
       }}
     }} else {{
-      // Periodic relaxed auto-puff
-      a.nextAutoPuff -= dt;
-      if (a.nextAutoPuff <= 0 && a.mode === 'sit_idle') {{
-        a.puffTimer = 1.15;
-        a.nextAutoPuff = 6.0 + Math.random() * 4.0;
-      }}
-
-      if (a.mode === 'talk') {{
-        // Lip-sync syllable rhythm (irregular natural bursts!)
-        const syl = Math.sin(simTime * 13.5) + 0.6 * Math.sin(simTime * 21.3) + 0.4 * Math.cos(simTime * 5.2);
-        const pauseGate = Math.sin(simTime * 1.7) > -0.55;
-        if (pauseGate) {{
-          a.mouth = syl > 0.72 ? 2 : (syl > 0.0 ? 1 : 0);
-          a.browUp = syl > 0.92;
-          a.headNodY = syl > 0.85 ? 1 : (syl < -0.7 ? -1 : 0);
-        }} else {{
-          a.mouth = 0; a.browUp = false; a.headNodY = 0;
-        }}
-
-        // Procedural expressive hand gestures!
-        a.gestureTimer -= dt;
-        if (a.gestureTimer <= 0) {{
-          a.gestureTimer = 0.55 + Math.random() * 0.95;
-          const pick = Math.random();
-          if (pick < 0.28) {{
-            // Gesture pipe slightly outward & lower to make a point
-            a.pipeTargetX = 87 + Math.round(Math.random() * 4);
-            a.pipeTargetY = 188 + Math.round(Math.random() * 3);
-            a.pipeTilt = 0.25;
-          }} else if (pick < 0.60) {{
-            // Raise pipe gracefully near shoulder for emphatic point
-            a.pipeTargetX = 95 + Math.round(Math.random() * 3);
-            a.pipeTargetY = 181 + Math.round(Math.random() * 4);
-            a.pipeTilt = -0.15;
-          }} else if (pick < 0.85) {{
-            // Relaxed mid chest conversational hold
-            a.pipeTargetX = 91;
-            a.pipeTargetY = 186;
-            a.pipeTilt = 0.0;
-          }} else {{
-            // Brief gentlemanly puff between thoughts
-            a.puffTimer = 1.05;
-          }}
-          // Viewer-right armrest hand: rest / tap / open conversational lift!
-          const rPick = Math.random();
-          if (rPick < 0.42) {{
-            a.armRTargetX = 130; a.armRTargetY = 188; a.armRGesture = 0;
-          }} else if (rPick < 0.72) {{
-            a.armRTargetX = 131; a.armRTargetY = 184; a.armRGesture = 1;
-          }} else {{
-            a.armRTargetX = 134; a.armRTargetY = 179; a.armRGesture = 2;
-          }}
-        }}
-        // Typewriter reveal for custom dialog line
-        if (a.dialogText && a.dialogChars < a.dialogText.length) {{
-          a.dialogTimer += dt;
-          if (a.dialogTimer >= 0.045) {{
-            a.dialogTimer = 0;
-            a.dialogChars++;
-          }}
-        }}
-      }} else {{
-        // Relaxed calm idle pose
-        a.mouth = 0; a.browUp = false; a.headNodY = 0;
-        a.pipeTargetX = 91; a.pipeTargetY = 186; a.pipeTilt = 0;
-        a.armRTargetX = 130; a.armRTargetY = 188; a.armRGesture = 0;
+      a.shinFrame = 1;
+      a.footShiftTimer -= dt;
+      if (a.footShiftTimer <= 0) {{
+        a.footShiftActive = 1.0 + Math.random() * 0.5;
       }}
     }}
 
-    // Smoothly interpolate hands toward target positions
-    const ease = Math.min(1, dt * 8.5);
-    a.pipeX += (a.pipeTargetX - a.pipeX) * ease;
-    a.pipeY += (a.pipeTargetY - a.pipeY) * ease;
-    a.armRX += (a.armRTargetX - a.armRX) * ease;
-    a.armRY += (a.armRTargetY - a.armRY) * ease;
+    if (a.mode === 'talk') {{
+      // Calm, measured gentleman speaking rhythm with natural thoughtful pauses
+      const syl = Math.sin(simTime * 9.5) + 0.5 * Math.sin(simTime * 15.2) + 0.45 * Math.cos(simTime * 3.4);
+      const speaking = Math.sin(simTime * 1.15) > -0.42;
+      if (a.isBlinking) a.headState = 'blink';
+      else if (speaking) a.headState = syl > 0.85 ? 'talk2' : (syl > 0.05 ? 'talk1' : 'idle');
+      else a.headState = 'smile';
 
-    // Gentle ambient pipe smoke curl
-    smokeTimer += dt;
-    if (smokeTimer > 0.34 && smoke.length < 14) {{
-      smokeTimer = 0;
-      spawnSmoke(a.pipeTipX, a.pipeTipY, false);
+      // Rare, slow composed hand gestures — mostly hands resting comfortably!
+      a.gestureTimer -= dt;
+      if (a.gestureTimer <= 0) {{
+        a.gestureTimer = 2.4 + Math.random() * 2.2;
+        const pick = Math.random();
+        if (pick < 0.45) {{
+          a.lapArmUp = false; a.restArmUp = false;
+        }} else if (pick < 0.70) {{
+          a.lapArmUp = true; a.restArmUp = false;
+        }} else if (pick < 0.92) {{
+          a.lapArmUp = false; a.restArmUp = true;
+        }} else {{
+          a.lapArmUp = true; a.restArmUp = true;
+        }}
+      }}
+      // Shoulder stays 100% locked to chest while arm swaps cleanly to gesturing elbow pose!
+      a.lapLagY = 0;
+      a.restLagY = 0;
+
+      if (a.dialogText && a.dialogChars < a.dialogText.length) {{
+        a.dialogTimer += dt;
+        if (a.dialogTimer >= 0.058) {{ a.dialogTimer = 0; a.dialogChars++; }}
+      }}
+    }} else {{
+      // Calm relaxed idle (warm smile + occasional blink + gentle breathing!)
+      a.headState = a.isBlinking ? 'blink' : (Math.sin(simTime * 0.55) > 0.15 ? 'smile' : 'idle');
+      a.lapArmUp = false; a.restArmUp = false;
+      a.lapLagY = 0; a.restLagY = 0;
     }}
   }}
   updateAnimButtons();
 }}
 
-// ---- PIXEL-EXACT JS RASTER HELPERS FOR LIVE PROCEDURAL SEATED & TALKING RIG ----
-function pxRect(x, y, w, h, col) {{
-  ctx.fillStyle = col;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}}
-function pxLine(x0, y0, x1, y1, col) {{
-  x0 = Math.round(x0); y0 = Math.round(y0);
-  x1 = Math.round(x1); y1 = Math.round(y1);
-  ctx.fillStyle = col;
-  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
-  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-  let err = dx + dy;
-  while (true) {{
-    ctx.fillRect(x0, y0, 1, 1);
-    if (x0 === x1 && y0 === y1) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) {{ err += dy; x0 += sx; }}
-    if (e2 <= dx) {{ err += dx; y0 += sy; }}
-  }}
-}}
-function pxThickSeg(x0, y0, x1, y1, w, colDark, colMid, colLit) {{
-  const dx = x1 - x0, dy = y1 - y0;
-  const len = Math.max(1, Math.hypot(dx, dy));
-  const steps = Math.ceil(len * 1.4);
-  const r = w * 0.5;
-  for (let i = 0; i <= steps; i++) {{
-    const t = i / steps;
-    const px = Math.round(x0 + dx * t);
-    const py = Math.round(y0 + dy * t);
-    pxRect(px - r, py - r, w, w, '#160408'); // crisp 1px dark outline behind
-  }}
-  for (let i = 0; i <= steps; i++) {{
-    const t = i / steps;
-    const px = Math.round(x0 + dx * t);
-    const py = Math.round(y0 + dy * t);
-    pxRect(px - r + 1, py - r + 1, Math.max(1, w - 2), Math.max(1, w - 2), colMid);
-    pxRect(px - r + 1, py + r - 2, Math.max(1, w - 2), 1, colDark);
-    if (colLit) pxRect(px - r + 1, py - r + 1, Math.max(1, w - 2), 1, colLit);
-  }}
-}}
-
-function drawLiveFrontHead(cx, cy, mouth, blink, browUp) {{
-  cx = Math.round(cx); cy = Math.round(cy);
-  // Tight silhouette-hugging dark outline (no boxy black corners above hair!)
-  pxRect(cx - 5, cy - 10, 10, 1, '#160408');
-  pxRect(cx - 6, cy - 9, 12, 4, '#160408');
-  pxRect(cx - 6, cy - 5, 13, 10, '#160408');
-  pxRect(cx - 7, cy - 2, 15, 5, '#160408');
-  pxRect(cx - 5, cy + 5, 11, 3, '#160408');
-  pxRect(cx - 3, cy + 7, 7, 6, '#160408');
-  // Neck
-  pxRect(cx - 2, cy + 7, 5, 6, '#b86634');
-  pxRect(cx - 1, cy + 7, 4, 6, '#e08a4a');
-  pxRect(cx + 1, cy + 7, 2, 5, '#f0a664');
-  pxRect(cx - 2, cy + 7, 4, 1, '#8c4922');
-  // Ears
-  pxRect(cx - 6, cy - 1, 2, 3, '#b86634');
-  pxRect(cx + 5, cy - 1, 2, 3, '#e08a4a');
-  // Slender face matching Pasted image.png!
-  pxRect(cx - 4, cy - 6, 9, 11, '#e08a4a');
-  pxRect(cx - 3, cy + 5, 7, 2, '#e08a4a');
-  pxRect(cx - 4, cy - 5, 1, 10, '#b86634');
-  pxRect(cx + 3, cy - 5, 2, 10, '#f0a664');
-  pxRect(cx + 4, cy - 2, 1, 2, '#f9c484');
-  // Wavy swept golden-honey hair
-  pxRect(cx - 5, cy - 9, 10, 4, '#a86c2a');
-  pxRect(cx - 4, cy - 9, 7, 2, '#cc9040');
-  pxRect(cx - 3, cy - 9, 4, 1, '#e8b864');
-  pxRect(cx - 5, cy - 8, 2, 3, '#e8b864');
-  pxRect(cx - 5, cy - 6, 2, 5, '#7d4d1c');
-  pxRect(cx + 4, cy - 6, 2, 5, '#a86c2a');
-  // Top hairline shadow
-  pxRect(cx - 4, cy - 6, 9, 1, '#7d4d1c');
-  pxRect(cx - 2, cy - 7, 5, 1, '#cc9040');
-  // Brows (lift 1px when speaking emphatically!)
-  const by = browUp ? cy - 4 : cy - 3;
-  pxRect(cx - 3, by, 3, 1, '#523010');
-  pxRect(cx + 1, by, 3, 1, '#7d4d1c');
-  // Crisp minimal dark pixel eyes
-  if (blink) {{
-    pxRect(cx - 3, cy - 1, 3, 1, '#8c4922');
-    pxRect(cx + 1, cy - 1, 3, 1, '#8c4922');
-  }} else {{
-    pxRect(cx - 2, cy - 2, 1, 2, '#1e0e08');
-    pxRect(cx + 2, cy - 2, 1, 2, '#1e0e08');
-  }}
-  // Nose bridge
-  pxRect(cx, cy - 2, 2, 3, '#f0a664');
-  pxRect(cx, cy + 1, 1, 1, '#b86634');
-  pxRect(cx + 1, cy + 1, 1, 1, '#f9c484');
-  // Thick drooping dark-espresso handlebar mustache
-  pxRect(cx - 3, cy + 2, 7, 1, '#4a240b');
-  pxRect(cx - 4, cy + 3, 9, 1, '#2e1506');
-  pxRect(cx - 5, cy + 4, 2, 1, '#2e1506');
-  pxRect(cx + 4, cy + 4, 2, 1, '#2e1506');
-  pxRect(cx - 2, cy + 2, 1, 1, '#85481b');
-  pxRect(cx + 2, cy + 2, 1, 1, '#85481b');
-  // Animated mouth lip-sync state directly under mustache
-  if (mouth === 0) {{
-    pxRect(cx - 1, cy + 4, 3, 1, '#b86634');
-  }} else if (mouth === 1) {{
-    pxRect(cx - 1, cy + 4, 3, 1, '#160408');
-    pxRect(cx, cy + 5, 2, 1, '#a85046');
-  }} else {{
-    pxRect(cx - 2, cy + 4, 4, 2, '#160408');
-    pxRect(cx - 1, cy + 4, 3, 1, '#d8d4cc');
-    pxRect(cx - 1, cy + 5, 2, 1, '#a8463e');
-  }}
-}}
-
-function drawLiveSeatedGentleman() {{
+function drawLayeredSeatedPuppet() {{
   const a = charAnim;
-  const by = a.breathY;
-  const sway = Math.round(a.footSway);
+  const by = a.breathOff;
+  const hy = by + a.headLagY;
 
-  // Contact shadow behind seated character
-  ctx.drawImage(images.character_shadow, 60, 140);
-
-  // 1. Back / lower hanging leg + planted cognac oxford
-  pxThickSeg(90, 205, 113, 207, 9, '#1c0206', '#4f0714', '#690f1f');
-  pxThickSeg(113, 207, 115, 245, 8, '#1c0206', '#4f0714', '#690f1f');
-  // Planted oxford shoe
-  pxRect(111, 244, 17, 6, '#160408');
-  pxRect(112, 245, 15, 4, '#7a3b14');
-  pxRect(113, 245, 12, 1, '#c47438');
-  pxRect(112, 249, 15, 1, '#240e04');
-
-  // 2. Crossed foreground leg (with subtle gentle foot sway!)
-  const fx = 141 + sway;
-  const fy = 223 + Math.abs(sway) * 0.4;
-  pxThickSeg(86, 204, 114, 202, 10, '#470410', '#6e091b', '#b3283d');
-  pxThickSeg(114, 202, fx, fy, 8, '#470410', '#8f1429', '#d44854');
-  // Suspended crossed cognac oxford shoe
-  const sx = Math.round(fx), sy = Math.round(fy);
-  pxRect(sx - 2, sy - 1, 10, 9, '#160408');
-  pxRect(sx - 1, sy, 8, 6, '#7a3b14');
-  pxRect(sx + 1, sy + 1, 6, 2, '#c47438');
-  pxRect(sx, sy + 6, 6, 2, '#4d2109');
-
-  // 3. Tailored velvet burgundy torso + crisp ivory open-collar shirt
-  const ty = 172 + by;
-  pxRect(80, ty, 29, 34, '#160408');
-  pxRect(81, ty + 1, 27, 32, '#6e091b');
-  pxRect(81, ty + 1, 6, 32, '#470410');
-  pxRect(102, ty + 1, 6, 32, '#8f1429');
-  // Crisp clean white open-collar shirt V-front framed by solid notched lapels
-  pxRect(90, ty, 9, 25, '#f0ede6');
-  pxRect(92, ty, 5, 25, '#fffdf5');
-  pxRect(90, ty, 1, 22, '#d8d4cc');
-  // Open collar wing tips
-  pxRect(89, ty, 3, 3, '#fffdf5');
-  pxRect(97, ty, 3, 3, '#fffdf5');
-  // Solid velvet lapels tapering smoothly into jacket (zero stray dots on shirt!)
-  for (let i = 0; i < 20; i++) {{
-    const wL = Math.max(1, 5 - Math.floor(i / 4));
-    pxRect(87, ty + 2 + i, wL, 1, i < 12 ? '#8f1429' : '#6e091b');
-    pxRect(102 - wL, ty + 2 + i, wL, 1, i < 12 ? '#b3283d' : '#8f1429');
-    if (i < 13) pxRect(101, ty + 2 + i, 1, 1, '#d44854');
-  }}
-  // White pocket square
-  pxRect(101, ty + 9, 4, 3, '#f0ede6');
-
-  // 4. Viewer-left arm HOLDING BRIARWOOD PIPE (fully procedural gesture & puff motion!)
-  const px = Math.round(a.pipeX), py = Math.round(a.pipeY + by);
-  const elbX = 75 + Math.round((px - 91) * 0.25);
-  const elbY = 195 + Math.round((py - 186) * 0.3);
-  pxThickSeg(82, ty + 4, elbX, elbY, 7, '#290209', '#470410', '#6e091b');
-  pxThickSeg(elbX, elbY, px, py, 7, '#470410', '#6e091b', '#b3283d');
-  // White shirt cuff & expressive hand
-  pxRect(px - 3, py - 2, 3, 5, '#f0ede6');
-  pxRect(px - 1, py - 3, 6, 6, '#160408');
-  pxRect(px, py - 2, 4, 4, '#e08a4a');
-  pxRect(px + 1, py - 2, 2, 1, '#f0a664');
-  // Curved briarwood smoking pipe tracking hand + subtle tilt!
-  const pbx = px + 6 + Math.round(a.pipeTilt * 4);
-  const pby = py - 7 - Math.round(a.pipeTilt * 2);
-  pxLine(px + 1, py - 1, pbx, pby + 2, '#1a0f0a');
-  pxLine(px + 2, py - 1, pbx + 1, pby + 2, '#1a0f0a');
-  pxRect(pbx - 2, pby - 2, 5, 5, '#160408');
-  pxRect(pbx - 1, pby - 1, 3, 3, '#472414');
-  pxRect(pbx - 1, pby - 1, 2, 1, '#7a4326');
-  // Glowing ember (brighter orange-white during puffs!)
-  const puffHot = a.puffTimer > 0.25;
-  pxRect(pbx, pby - 1, puffHot ? 2 : 1, 1, puffHot ? '#ffe896' : '#ff9124');
-  // Store exact live tip coords for rising smoke
-  a.pipeTipX = pbx;
-  a.pipeTipY = pby - 2;
-
-  // 5. Viewer-right arm RESTING/GESTURING on oxblood scrolled armrest
-  const rx = Math.round(a.armRX), ry = Math.round(a.armRY + by);
-  pxThickSeg(106, ty + 4, rx, ry, 7, '#470410', '#8f1429', '#d44854');
-  pxRect(rx - 2, ry - 2, 3, 5, '#fffdf5');
-  // Hand (taps fingers gently or lifts open in conversational wave!)
-  const fingerLift = a.armRGesture === 1 ? (Math.sin(simTime * 11) > 0.2 ? -1 : 0) : 0;
-  pxRect(rx, ry - 2 + fingerLift, 6, 6, '#160408');
-  pxRect(rx + 1, ry - 1 + fingerLift, 4, 4, '#e08a4a');
-  pxRect(rx + 2, ry - 1 + fingerLift, 3, 1, '#f0a664');
-  if (a.armRGesture === 2) {{
-    // Raised open gesturing palm fingers
-    pxRect(rx + 4, ry - 3, 1, 3, '#f0a664');
-    pxRect(rx + 2, ry - 3, 1, 2, '#e08a4a');
-  }}
-
-  // 6. Live talking Head (blinks, nods, raises brow & lip-syncs!)
-  drawLiveFrontHead(94, 161 + by + a.headNodY, a.mouth, a.isBlinking, a.browUp);
+  // Contact shadow deep into armchair & rug
+  ctx.drawImage(images.seat_shadow, SX, SY);
+  // 1. Back / supporting leg (planted solidly on Persian rug!)
+  ctx.drawImage(images.seat_leg_back, SX, SY);
+  // 2. Head tucked seamlessly behind open shirt collar (with overlapping lag!)
+  const headImg = images['seat_head_' + a.headState] || images.seat_head_idle;
+  ctx.drawImage(headImg, SX, SY + hy);
+  // 3. Reclining C-curve velvet torso (subtle breath!)
+  ctx.drawImage(images.seat_torso, SX, SY + by);
+  // 4a. Crossed foreground THIGH — 100% LOCKED to hip underneath jacket skirt!
+  ctx.drawImage(images.seat_leg_cross_thigh, SX, SY);
+  // 4b. Swinging lower SHIN + shoe — pivots cleanly from KNEE ONLY (zero broken-toy hip slide!)
+  const shinImg = images['seat_leg_cross_shin_' + a.shinFrame] || images.seat_leg_cross_shin_1;
+  ctx.drawImage(shinImg, SX, SY);
+  // 5. Left arm (viewer-right): real bent elbow on scroll armrest, seamless shoulder blend!
+  ctx.drawImage(a.restArmUp ? images.seat_arm_rest_talk : images.seat_arm_rest, SX, SY + by + a.restLagY);
+  // 6. Right arm (viewer-left): relaxed elbow on ribs, hand resting on lap / gesturing!
+  ctx.drawImage(a.lapArmUp ? images.seat_arm_lap_talk : images.seat_arm_lap, SX, SY + by + a.lapLagY);
 }}
 
 function drawSpeechBubble(text) {{
@@ -909,7 +647,6 @@ function drawSpeechBubble(text) {{
   if (!shown) return;
   ctx.save();
   ctx.font = 'bold 8px monospace';
-  // Wrap text to crisp retro lines (~28 chars max)
   const words = shown.split(' ');
   const lines = [];
   let cur = '';
@@ -920,10 +657,8 @@ function drawSpeechBubble(text) {{
   if (cur) lines.push(cur);
   const bw = Math.min(182, Math.max(46, Math.max(...lines.map(l => l.length)) * 5 + 14));
   const bh = lines.length * 10 + 10;
-  const bx = Math.max(8, Math.min(W - bw - 8, 94 - Math.floor(bw * 0.35)));
-  const by = Math.max(8, 132 - bh);
-
-  // Retro parchment pixel bubble with dark ink border & pointer tail
+  const bx = Math.max(8, Math.min(W - bw - 8, 91 - Math.floor(bw * 0.35)));
+  const by = Math.max(8, 128 - bh);
   ctx.fillStyle = '#18100c';
   ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
   ctx.fillRect(bx + 26, by + bh, 7, 4);
@@ -932,7 +667,6 @@ function drawSpeechBubble(text) {{
   ctx.fillRect(bx + 27, by + bh - 1, 5, 3);
   ctx.fillStyle = '#b89f76';
   ctx.fillRect(bx, by + bh - 1, bw, 1);
-  // Text
   ctx.fillStyle = '#1f120b';
   lines.forEach((ln, i) => ctx.fillText(ln, bx + 6, by + 11 + i * 10));
   ctx.restore();
@@ -940,21 +674,16 @@ function drawSpeechBubble(text) {{
 
 function drawGrateBarsOverlay() {{
   ctx.fillStyle = '#181416';
-  ctx.fillRect(169, 204, 44, 1);
-  ctx.fillRect(169, 214, 44, 1);
+  ctx.fillRect(169, 204, 44, 1); ctx.fillRect(169, 214, 44, 1);
   for (let gx = 171; gx < 212; gx += 5) {{
-    ctx.fillStyle = '#1d191b';
-    ctx.fillRect(gx, 204, 2, 11);
-    ctx.fillStyle = '#733018';
-    ctx.fillRect(gx + 1, 206, 1, 3);
-    ctx.fillStyle = '#de6221';
-    ctx.fillRect(gx + 1, 209, 1, 2);
+    ctx.fillStyle = '#1d191b'; ctx.fillRect(gx, 204, 2, 11);
+    ctx.fillStyle = '#733018'; ctx.fillRect(gx + 1, 206, 1, 3);
+    ctx.fillStyle = '#de6221'; ctx.fillRect(gx + 1, 209, 1, 2);
   }}
 }}
 
 function drawFirelightFlicker(pulse) {{
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const inten = state.fireIntensity * pulse;
   const gGlow = (cx, cy, r, rc, gc, bc, a) => {{
     const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
@@ -972,8 +701,7 @@ function drawFirelightFlicker(pulse) {{
 }}
 
 function drawChandelierGlow() {{
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(113, 76, 4, 113, 98, 66);
   g.addColorStop(0, 'rgba(240, 218, 122, 0.18)');
   g.addColorStop(0.5, 'rgba(170, 152, 62, 0.08)');
@@ -1013,11 +741,9 @@ function drawTvOverlay() {{
 
 function renderScene() {{
   if (loadedCount < keys.length) return;
-  // 1. Background room
   ctx.drawImage(images.room_bg, 0, 0);
   drawTvOverlay();
 
-  // 2. Procedural animated pixel fire inside firebox
   if (state.showFire) {{
     ctx.drawImage(fireCanvas, fireBox.fire_x0, fireBox.fire_y0);
     for (const s of sparks) {{
@@ -1030,53 +756,36 @@ function renderScene() {{
     drawGrateBarsOverlay();
   }}
 
-  // 3. Empty tufted oxblood wingback armchair
   ctx.drawImage(images.armchair, 0, 0);
 
-  // 4. Character (animated state machine!)
   if (state.showChar) {{
     if (charAnim.mode === 'walk_in' || charAnim.mode === 'walk_loop') {{
       const fi = Math.floor(charAnim.walkPhase) % 8;
-      // Subtle grounded contact shadow beneath walking feet
       ctx.fillStyle = 'rgba(12,6,4,0.42)';
-      ctx.fillRect(Math.round(charAnim.walkX + 12), 249, 22, 3);
-      ctx.drawImage(images.char_walk_sheet, fi * 48, 0, 48, 114, Math.round(charAnim.walkX), 142, 48, 114);
+      ctx.fillRect(Math.round(charAnim.walkX + 14), 249, 24, 3);
+      ctx.drawImage(images.char_walk_sheet, fi * 52, 0, 52, 122, Math.round(charAnim.walkX), 134, 52, 122);
     }} else if (charAnim.mode === 'pause_turn') {{
       ctx.fillStyle = 'rgba(12,6,4,0.42)';
-      ctx.fillRect(82, 249, 24, 3);
-      ctx.drawImage(images.character_standing, 68, 142);
+      ctx.fillRect(80, 249, 26, 3);
+      ctx.drawImage(images.character_standing, 66, 134);
     }} else if (charAnim.mode === 'sit_down') {{
-      ctx.drawImage(images.char_sit_transition_sheet, charAnim.sitFrame * 96, 0, 96, 118, 60, 140, 96, 118);
+      ctx.drawImage(images.char_sit_transition_sheet, charAnim.sitFrame * 100, 0, 100, 124, SX, SY, 100, 124);
     }} else {{
-      // Live procedural relaxed sitting & talking rig!
-      drawLiveSeatedGentleman();
-      if (state.showSmoke) {{
-        for (const p of smoke) {{
-          const t = p.age / p.life;
-          const alpha = (1.0 - t) * 0.46;
-          ctx.fillStyle = `rgba(226,220,212,${{alpha.toFixed(3)}})`;
-          ctx.fillRect(Math.round(p.x), Math.round(p.y), t > 0.55 ? 2 : 1, t > 0.55 ? 2 : 1);
-        }}
-      }}
+      drawLayeredSeatedPuppet();
       drawSpeechBubble(charAnim.dialogText);
     }}
   }}
 
-  // 5. Foreground left brocade curtain (so gentleman walks cleanly out from behind it!)
+  // Foreground far-left curtain so character enters cleanly from behind it!
   ctx.drawImage(images.curtain_fg, 0, 0);
 
-  // 6. Hanging Tiffany stained-glass chandelier
   if (state.showLamp) {{
     if (state.showGlow) drawChandelierGlow();
     ctx.drawImage(images.chandelier, 0, 0);
   }}
-
-  // 7. Dynamic pulsing firelight flicker across room
   if (state.showFire && state.showGlow) {{
     drawFirelightFlicker(0.88 + 0.14 * Math.sin(simTime * 8.1) + 0.08 * Math.sin(simTime * 19.3));
   }}
-
-  // 8. Optional pixel macro grid
   if (state.showGrid) {{
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 16) {{ ctx.beginPath(); ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,H); ctx.stroke(); }}
@@ -1121,7 +830,6 @@ function loop(now) {{
   requestAnimationFrame(loop);
 }}
 
-// Load assets
 for (const k of keys) {{
   const img = new Image();
   img.onload = () => {{
@@ -1147,7 +855,6 @@ for (const k of keys) {{
   images[k] = img;
 }}
 
-// Tabs
 function switchTab(name) {{
   ['room','compare','assets'].forEach(t => {{
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
@@ -1158,7 +865,6 @@ document.getElementById('tab-room').onclick = () => switchTab('room');
 document.getElementById('tab-compare').onclick = () => switchTab('compare');
 document.getElementById('tab-assets').onclick = () => switchTab('assets');
 
-// Animation Controls
 document.getElementById('btn-walk-sit').onclick = () => setMode('walk_in');
 document.getElementById('btn-sit-idle').onclick = () => setMode('sit_idle');
 document.getElementById('btn-talk').onclick = () => {{
@@ -1169,24 +875,16 @@ document.getElementById('btn-talk').onclick = () => {{
     charAnim.dialogChars = 0;
   }}
 }};
-document.getElementById('btn-puff').onclick = () => {{
-  if (charAnim.mode !== 'sit_idle' && charAnim.mode !== 'talk') setMode('sit_idle');
-  charAnim.puffTimer = 1.2;
-}};
 document.getElementById('btn-walk-loop').onclick = () => setMode('walk_loop');
 document.getElementById('btn-speak').onclick = () => {{
   setMode('talk');
   charAnim.dialogText = document.getElementById('inp-line').value.trim();
-  charAnim.dialogChars = 0;
-  charAnim.dialogTimer = 0;
+  charAnim.dialogChars = 0; charAnim.dialogTimer = 0;
 }};
 document.getElementById('chk-bubble').onchange = e => state.showBubble = e.target.checked;
-
-// Room controls
 document.getElementById('chk-char').onchange = e => state.showChar = e.target.checked;
 document.getElementById('chk-fire').onchange = e => state.showFire = e.target.checked;
 document.getElementById('chk-glow').onchange = e => state.showGlow = e.target.checked;
-document.getElementById('chk-smoke').onchange = e => state.showSmoke = e.target.checked;
 document.getElementById('chk-lamp').onchange = e => state.showLamp = e.target.checked;
 document.getElementById('chk-grid').onchange = e => state.showGrid = e.target.checked;
 document.getElementById('chk-retro').onchange = e => state.retroStep = e.target.checked;
@@ -1201,28 +899,19 @@ document.getElementById('btn-tv').onclick = e => {{
 document.querySelectorAll('.zoom-btn').forEach(btn => {{
   btn.onclick = () => {{
     document.querySelectorAll('.zoom-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.zoom = btn.dataset.zoom;
-    applyZoom();
+    btn.classList.add('active'); state.zoom = btn.dataset.zoom; applyZoom();
   }};
 }});
 document.getElementById('btn-snap').onclick = () => {{
-  const a = document.createElement('a');
-  a.download = 'victorian_study_frame.png';
-  a.href = stage.toDataURL('image/png');
-  a.click();
+  const a = document.createElement('a'); a.download = 'victorian_study_frame.png'; a.href = stage.toDataURL('image/png'); a.click();
 }};
 document.querySelectorAll('button[data-dl]').forEach(btn => {{
   btn.onclick = () => {{
     const key = btn.dataset.dl;
-    const a = document.createElement('a');
-    a.download = key + '.png';
-    a.href = ASSETS[key];
-    a.click();
+    const a = document.createElement('a'); a.download = key + '.png'; a.href = ASSETS[key]; a.click();
   }};
 }});
 
-// Compare slider
 const cmpBox = document.getElementById('cmp-split-wrap');
 const cmpClip = document.getElementById('cmp-clip');
 const cmpRefImg = document.getElementById('cmp-ref-img');
@@ -1246,13 +935,11 @@ document.getElementById('cmp-side-btn').onclick = e => {{
   document.getElementById('cmp-side-wrap').style.display = 'grid';
 }};
 
-// Keyboard convenience: W=WalkIn, S=Sit, T=Talk, P=Puff
 window.addEventListener('keydown', e => {{
   if (document.activeElement.tagName === 'INPUT') return;
   if (e.key === 'w' || e.key === 'W') setMode('walk_in');
   else if (e.key === 's' || e.key === 'S') setMode('sit_idle');
   else if (e.key === 't' || e.key === 'T') document.getElementById('btn-talk').click();
-  else if (e.key === 'p' || e.key === 'P') document.getElementById('btn-puff').click();
 }});
 </script>
 </body>
@@ -1265,7 +952,6 @@ def main():
     os.makedirs(ASSETS_DIR, exist_ok=True)
     os.makedirs(SCRATCH_DIR, exist_ok=True)
 
-    # 1. Background room layer
     bg = PixelCanvas(W, H)
     draw_walls_and_paneling(bg)
     draw_bookcase(bg)
@@ -1278,12 +964,10 @@ def main():
     draw_crt_tv(bg)
     bg.save(os.path.join(ASSETS_DIR, 'room_bg.png'))
 
-    # 1b. Foreground far-left curtain slice (character walks cleanly out from behind it!)
     curtain_fg = PixelCanvas(W, H)
     draw_curtain(curtain_fg)
     curtain_fg.save(os.path.join(ASSETS_DIR, 'curtain_fg.png'))
 
-    # 2. Chandelier & empty armchair layers
     lamp = PixelCanvas(W, H)
     draw_chandelier(lamp)
     lamp.save(os.path.join(ASSETS_DIR, 'chandelier.png'))
@@ -1292,9 +976,10 @@ def main():
     draw_armchair(chair)
     chair.save(os.path.join(ASSETS_DIR, 'armchair.png'))
 
-    # 3. Upgraded Gentleman sprites & animation sheets built from Pasted image.png!
     rig = build_sprite_sheets()
     anchor = rig['anchor']
+    sl = rig['seated_layers']
+
     rig['sitting'].save(os.path.join(ASSETS_DIR, 'character_sitting.png'))
     rig['shadow'].save(os.path.join(ASSETS_DIR, 'character_shadow.png'))
     rig['stand_front'].save(os.path.join(ASSETS_DIR, 'character_standing.png'))
@@ -1302,7 +987,18 @@ def main():
     rig['walk_sheet'].save(os.path.join(ASSETS_DIR, 'char_walk_sheet.png'))
     rig['sit_sheet'].save(os.path.join(ASSETS_DIR, 'char_sit_transition_sheet.png'))
 
-    # 4. Composite empty room & preview
+    # Save modular seated puppet layers for game engine integration too!
+    puppet_dir = os.path.join(ASSETS_DIR, 'seated_puppet')
+    os.makedirs(puppet_dir, exist_ok=True)
+    puppet_keys = [
+        'shadow', 'leg_back', 'torso',
+        'leg_cross_thigh', 'leg_cross_shin_0', 'leg_cross_shin_1', 'leg_cross_shin_2',
+        'arm_lap', 'arm_lap_talk', 'arm_rest', 'arm_rest_talk',
+        'head_idle', 'head_smile', 'head_blink', 'head_talk1', 'head_talk2',
+    ]
+    for pk in puppet_keys:
+        sl[pk].save(os.path.join(puppet_dir, f'{pk}.png'))
+
     room_empty = PixelCanvas(W, H)
     room_empty.alpha_composite(bg)
     room_empty.alpha_composite(chair)
@@ -1318,7 +1014,6 @@ def main():
     full.alpha_composite(lamp)
     full.save(os.path.join(ASSETS_DIR, 'room_preview.png'))
 
-    # 5. Manifest JSON
     manifest = {
         'canvas_size': {'width': W, 'height': H},
         'aspect_ratio': '16:9',
@@ -1326,7 +1021,7 @@ def main():
             'room_bg.png',
             'procedural_fire (inside fireplace box)',
             'armchair.png',
-            'character (animated walk_in -> pause_turn -> sit_down -> live procedural talk/idle)',
+            'character (animated walk_in -> pause_turn -> sit_down -> layered puppet talk/idle)',
             'curtain_fg.png (left entrance occlusion)',
             'chandelier.png',
         ],
@@ -1336,21 +1031,20 @@ def main():
         },
         'tv_screen': {'x': 281, 'y': 65, 'width': 129, 'height': 92},
         'character_sitting': anchor,
-        'character_standing': {'file': 'character_standing.png', 'width': 52, 'height': 114, 'feet_y': 110},
-        'char_walk_sheet': {'file': 'char_walk_sheet.png', 'frames': 8, 'frame_w': 48, 'frame_h': 114, 'walk_speed_px_s': 46},
-        'char_sit_transition_sheet': {'file': 'char_sit_transition_sheet.png', 'frames': 6, 'frame_w': 96, 'frame_h': 118, 'room_x': 60, 'room_y': 140},
+        'character_standing': {'file': 'character_standing.png', 'width': 54, 'height': 122, 'feet_y': 116},
+        'char_walk_sheet': {'file': 'char_walk_sheet.png', 'frames': 8, 'frame_w': 52, 'frame_h': 122, 'walk_speed_px_s': 46},
+        'char_sit_transition_sheet': {'file': 'char_sit_transition_sheet.png', 'frames': 6, 'frame_w': 100, 'frame_h': 124, 'room_x': 58, 'room_y': 134},
+        'seated_puppet_layers': [f'seated_puppet/{k}.png' for k in puppet_keys],
     }
     with open(os.path.join(ASSETS_DIR, 'manifest.json'), 'w') as f:
         json.dump(manifest, f, indent=2)
 
-    # 6. Build standalone interactive index.html
     ref_small = Image.open(os.path.join(ROOT, 'ref.png')).convert('RGB').resize((W, H), Image.Resampling.LANCZOS)
     layers_b64 = {
         'room_bg': to_b64_png(bg.to_image()),
         'curtain_fg': to_b64_png(curtain_fg.to_image()),
         'armchair': to_b64_png(chair.to_image()),
         'chandelier': to_b64_png(lamp.to_image()),
-        'character_shadow': to_b64_png(rig['shadow'].to_image()),
         'character_sitting': to_b64_png(rig['sitting'].to_image()),
         'character_standing': to_b64_png(rig['stand_front'].to_image()),
         'character_side_idle': to_b64_png(rig['side_idle'].to_image()),
@@ -1358,13 +1052,16 @@ def main():
         'char_sit_transition_sheet': to_b64_png(rig['sit_sheet'].to_image()),
         'room_empty': to_b64_png(room_empty.to_image()),
     }
+    for pk in puppet_keys:
+        layers_b64[f'seat_{pk}'] = to_b64_png(sl[pk].to_image())
+
     html = generate_html(layers_b64, manifest, to_b64_png(ref_small))
     out_html = os.path.join(ROOT, 'index.html')
     with open(out_html, 'w', encoding='utf-8') as f:
         f.write(html)
 
     print(f'Built assets in {ASSETS_DIR}')
-    print(f'Built animated standalone viewer: {out_html} ({len(html)//1024} KB)')
+    print(f'Built Disney-animated standalone viewer: {out_html} ({len(html)//1024} KB)')
 
 
 if __name__ == '__main__':
