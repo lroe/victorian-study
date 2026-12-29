@@ -61,9 +61,10 @@ def make_static_fire_preview(canvas: PixelCanvas):
             canvas.px(x, y, col)
 
 
-def generate_html(layers_b64, manifest, ref_b64):
+def generate_html(layers_b64, manifest, ref_b64, tv_scene_html=''):
     manifest_json = json.dumps(manifest, indent=2)
     assets_js_lines = ',\n'.join(f'  {k}: "{v}"' for k, v in layers_b64.items())
+    tv_scene_js = json.dumps(tv_scene_html).replace('</', '<\\/')
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -129,6 +130,21 @@ def generate_html(layers_b64, manifest, ref_b64):
     background: #0a0706; border: 1px solid var(--panel-border); border-radius: 6px;
     padding: 12px; overflow: auto;
     box-shadow: 0 18px 48px rgba(0,0,0,0.72), inset 0 0 60px rgba(0,0,0,0.65);
+  }}
+  /* Live TV broadcast iframe overlay (for the embedded Scene 33 broadcast channel) */
+  #tv-scene-layer {{
+    position: fixed; left: 0; top: 0; width: 0; height: 0;
+    overflow: hidden; display: none; z-index: 30; pointer-events: none;
+    background: #0b0d10; will-change: transform, clip-path;
+  }}
+  #tv-scene-layer iframe {{
+    position: absolute; left: 0; top: 0; width: 960px; height: 540px;
+    border: 0; transform-origin: 0 0; pointer-events: none; background: #000;
+  }}
+  #tv-scene-mask {{
+    position: fixed; left: 0; top: 0; width: 0; height: 0;
+    display: none; z-index: 31; pointer-events: none;
+    image-rendering: pixelated;
   }}
   canvas.pixel {{
     image-rendering: -moz-crisp-edges;
@@ -365,8 +381,13 @@ def generate_html(layers_b64, manifest, ref_b64):
   </section>
 </main>
 
+<!-- Live scene broadcast overlay: sits above the TV glass and under the fullscreen bezel mask -->
+<div id="tv-scene-layer"><iframe id="tv-scene-frame" title="Scene 33 TV Broadcast" scrolling="no" tabindex="-1"></iframe></div>
+<img id="tv-scene-mask" alt="" />
+
 <script>
 const W = 480, H = 270;
+const TV_SCENE_HTML = {tv_scene_js};
 const MANIFEST = {manifest_json};
 const ASSETS = {{
 {assets_js_lines},
@@ -905,12 +926,30 @@ function drawTvTestCard(t) {{
   t.fillRect(0, 78, TV_W, 1);
 }}
 
+function drawTvSceneCard(t) {{
+  // Underlay card for the live Scene 33 broadcast (iframe overlays this with the real scene)
+  t.fillStyle = '#0d1014';
+  t.fillRect(0, 0, TV_W, TV_H);
+  t.fillStyle = '#1b222b';
+  t.fillRect(0, 0, TV_W, 26);
+  t.fillStyle = '#e3b252';
+  t.font = 'bold 11px monospace';
+  t.fillText('CH 33  \u2022  LIVE', 10, 18);
+  t.fillStyle = '#f6eed9';
+  t.font = 'bold 13px monospace';
+  t.fillText('SCENE 33', 12, 54);
+  t.fillStyle = '#a0918b';
+  t.font = '9px monospace';
+  t.fillText('NOT EVEN CLOSE — THE OPTIMISM CRACK', 12, 68);
+}}
+
 function renderTvBuffer() {{
   if (state.tvMode === 0) return;
   tctx.save();
   tctx.globalAlpha = 1;
   if (state.tvMode === 1) drawTvSlide(tctx);
   else if (state.tvMode === 2) drawTvStatic(tctx);
+  else if (state.tvMode === 4) drawTvSceneCard(tctx);
   else drawTvTestCard(tctx);
   tctx.restore();
   // subtle raster scanlines (1 logical px every other row)
@@ -1186,6 +1225,61 @@ function applyZoom() {{
 }}
 window.addEventListener('resize', applyZoom);
 
+// ---- LIVE TV SCENE OVERLAY (Scene 33 broadcast rendered inside the CRT glass) ----
+let tvSceneLoaded = false;
+const tvSceneLayer = document.getElementById('tv-scene-layer');
+const tvSceneFrame = document.getElementById('tv-scene-frame');
+const tvSceneMask = document.getElementById('tv-scene-mask');
+tvSceneMask.src = ASSETS.tv_frame_fullscreen;
+function syncTvSceneOverlay() {{
+  if (state.tvMode !== 4 || !TV_SCENE_HTML || !document.getElementById('view-room').classList.contains('active')) {{
+    if (tvSceneLayer.style.display !== 'none') tvSceneLayer.style.display = 'none';
+    if (tvSceneMask.style.display !== 'none') tvSceneMask.style.display = 'none';
+    return;
+  }}
+  if (!tvSceneLoaded) {{ tvSceneLoaded = true; tvSceneFrame.srcdoc = TV_SCENE_HTML; }}
+  const r = stage.getBoundingClientRect();
+  if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > window.innerHeight) {{
+    tvSceneLayer.style.display = 'none'; tvSceneMask.style.display = 'none';
+    return;
+  }}
+  const sx = r.width / W, sy = r.height / H;
+  const ts = MANIFEST.tv_screen, v = cam.view;
+  // Project the room TV's glass rect through the current camera crop. In settled fullscreen
+  // TV mode cam.view maps tv_screen EXACTLY onto the fullscreen cavity rect.
+  const gx = (ts.x - v.x) * W / v.w;
+  const gy = (ts.y - v.y) * H / v.h;
+  const gw = ts.width * W / v.w;
+  const gh = ts.height * H / v.h;
+  // Completely outside the stage view? hide.
+  if (gx + gw <= 0 || gy + gh <= 0 || gx >= W || gy >= H) {{
+    tvSceneLayer.style.display = 'none'; tvSceneMask.style.display = 'none';
+    return;
+  }}
+  const L = r.left + gx * sx, T = r.top + gy * sy, Wp = gw * sx, Hp = gh * sy;
+  // Clip layer against the stage bounds so partially-visible TV (avatar crop / zoom) never leaks
+  const cl = Math.max(0, r.left - L), ct = Math.max(0, r.top - T);
+  const cr = Math.max(0, (L + Wp) - r.right), cb = Math.max(0, (T + Hp) - r.bottom);
+  const blend = Math.min(1, Math.max(0, cam.tvBlend));
+  const radRoom = 4 * (gw / 192) * sx;
+  const radFs = 14 * sy;
+  const rad = radRoom * (1 - blend) + radFs * blend;
+  const e = tvSceneLayer.style;
+  e.display = 'block';
+  e.left = L + 'px'; e.top = T + 'px'; e.width = Wp + 'px'; e.height = Hp + 'px';
+  e.clipPath = `inset(${{ct.toFixed(2)}}px ${{cr.toFixed(2)}}px ${{cb.toFixed(2)}}px ${{cl.toFixed(2)}}px round ${{rad.toFixed(2)}}px)`;
+  tvSceneFrame.style.transform = `scale(${{(Wp / 960).toFixed(5)}}, ${{(Hp / 540).toFixed(5)}})`;
+  // Fullscreen bezel cavity mask fades in as the camera arrives in TV Fullscreen mode
+  if (blend > 0.004) {{
+    const m = tvSceneMask.style;
+    m.display = 'block';
+    m.left = r.left + 'px'; m.top = r.top + 'px'; m.width = r.width + 'px'; m.height = r.height + 'px';
+    m.opacity = blend.toFixed(3);
+  }} else if (tvSceneMask.style.display !== 'none') {{
+    tvSceneMask.style.display = 'none';
+  }}
+}}
+
 let lastTime = performance.now(), accum = 0;
 function loop(now) {{
   const dt = Math.min(0.08, (now - lastTime) / 1000);
@@ -1199,6 +1293,7 @@ function loop(now) {{
     stepFire(dt);
   }}
   renderScene();
+  syncTvSceneOverlay();
   if (document.getElementById('view-compare').classList.contains('active')) {{
     const c1 = document.getElementById('cmp-canvas').getContext('2d');
     c1.imageSmoothingEnabled = false; c1.drawImage(stage, 0, 0);
@@ -1269,9 +1364,9 @@ document.getElementById('chk-grid').onchange = e => state.showGrid = e.target.ch
 document.getElementById('chk-retro').onchange = e => state.retroStep = e.target.checked;
 document.getElementById('rng-fire').oninput = e => state.fireIntensity = parseFloat(e.target.value);
 
-const tvLabels = ['Off', 'Slide', 'Static', 'Test Card'];
+const tvLabels = ['Off', 'Slide', 'Static', 'Test Card', 'Scene 33'];
 document.getElementById('btn-tv').onclick = e => {{
-  state.tvMode = (state.tvMode + 1) % 4;
+  state.tvMode = (state.tvMode + 1) % tvLabels.length;
   e.target.textContent = tvLabels[state.tvMode];
   e.target.classList.toggle('active', state.tvMode > 0);
 }};
@@ -1491,7 +1586,25 @@ def main():
     for hk, hc in hd_heads.items():
         layers_b64[f'head_hd_{hk}'] = to_b64_png(hc.to_image())
 
-    html = generate_html(layers_b64, manifest, to_b64_png(ref_small))
+    # Embed the AI Studio 'Scene 33' HTML as a looping clean-mode TV broadcast channel
+    tv_scene_html = ''
+    scene_file = os.path.join(ROOT, 'ai_studio_code - 2026-12-29T095837.812.html')
+    if os.path.exists(scene_file):
+        with open(scene_file, encoding='utf-8') as sf:
+            tv_scene_html = sf.read()
+        tv_scene_html = tv_scene_html.replace('<body>', '<body class="clean-mode">', 1)
+        loop_from = """      if (currentTime >= DURATION) {
+        currentTime = DURATION;
+        setPlaying(false);
+      }"""
+        loop_to = """      if (currentTime >= DURATION) {
+        currentTime = 0;
+      }"""
+        if loop_from in tv_scene_html:
+            tv_scene_html = tv_scene_html.replace(loop_from, loop_to, 1)
+        else:
+            print('WARN: scene loop patch not applied')
+    html = generate_html(layers_b64, manifest, to_b64_png(ref_small), tv_scene_html)
     out_html = os.path.join(ROOT, 'index.html')
     with open(out_html, 'w', encoding='utf-8') as f:
         f.write(html)
