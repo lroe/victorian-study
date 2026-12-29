@@ -97,11 +97,11 @@ def _geom_room():
 ROOM_ZONE_SCALE = 1.0 / (480.0 / 210.0)   # 0.4375 → zone widths scale so zoomed room bezel == fullscreen
 
 
-def _cavity(g, x, y, ox=0.0, oy=0.0):
-    """Curved CRT cavity signed distance + outward normal in local bezel coords."""
+def _cavity_c(g, ux, uy):
+    """Curved CRT cavity signed distance + outward normal at continuous point (ux, uy)."""
     halfW, halfH, cx, cy, R = g['halfW'], g['halfH'], g['cx'], g['cy'], g['R']
-    px = x + 0.5 - ox - cx
-    py = y + 0.5 - oy - cy
+    px = ux - cx
+    py = uy - cy
     nx = _clamp(px / halfW, -1.2, 1.2)
     ny = _clamp(py / halfH, -1.2, 1.2)
     bowX = min(1.0, nx * nx)
@@ -125,19 +125,30 @@ def _cavity(g, x, y, ox=0.0, oy=0.0):
     return d, nX, nY, nx, ny, px, py, dx, dy
 
 
-def _bezel_color(x, y, g, S, ox=0, oy=0):
-    """RGBA (opaque) for a pixel on the bezel face; None if strictly inside the cavity.
-    x,y are canvas pixel coords; (ox,oy) = canvas offset of the bezel box origin."""
+def _cavity(g, x, y):
+    """Integer-friendly wrapper: pixel (x,y) center in local coords."""
+    return _cavity_c(g, x + 0.5, y + 0.5)
+
+
+def _bezel_tone_c(ux, uy, g, S, smooth=False):
+    """Continuous bezel illumination (0..1) at local point (ux, uy), or None inside the cavity.
+    smooth=True omits the per-pixel brushed grain & scratches (used for the room-scale supersampled mini bezel)."""
     W, H = g['W'], g['H']
-    lx, ly = x - ox, y - oy
-    d, nX, nY, nx, ny, px, py, dx, dy = _cavity(g, lx, ly)
+    lx = int(math.floor(ux))
+    ly = int(math.floor(uy))
+    d, nX, nY, nx, ny, px, py, dx, dy = _cavity_c(g, ux, uy)
     if d < 0:
         return None
     outer_edge = min(lx, ly, W - 1 - lx, H - 1 - ly)
-    # brushed grain — sampled in the bezel's own pixel space
-    row_streak = (_hash(math.floor(lx / 7), ly) - 0.5) * 0.09
-    fine_grain = (_hash(lx, ly) - 0.5) * 0.045
-    grain = row_streak + fine_grain
+    if smooth:
+        # smooth lighting sampled continuously (no hash grain / micro scratches)
+        gradX = 1.0 - ux / float(W)
+        gradY = 1.0 - uy / float(H)
+        grain = 0.0
+    else:
+        row_streak = (_hash(math.floor(lx / 7), ly) - 0.5) * 0.09
+        fine_grain = (_hash(lx, ly) - 0.5) * 0.045
+        grain = row_streak + fine_grain
     tone = 0.55
     dd = d / S
 
@@ -166,10 +177,10 @@ def _bezel_color(x, y, g, S, ox=0, oy=0):
         lit = nX * LX + nY * LY
         tone = 0.34 if lit < 0 else 0.46
     else:
-        gradX = 1.0 - lx / float(W)
-        gradY = 1.0 - ly / float(H)
+        gradX = 1.0 - ux / float(W)
+        gradY = 1.0 - uy / float(H)
         sheen = gradX * 0.18 + gradY * 0.24
-        band = math.sin((lx * 0.012 + ly * 0.022) * math.pi) * 0.06
+        band = math.sin((ux * 0.012 + uy * 0.022) * math.pi) * 0.06
         tone = 0.48 + sheen + band + grain
         if dd < 11.4 and (nX * LX + nY * LY) >= -0.1:
             tone += 0.14
@@ -186,22 +197,47 @@ def _bezel_color(x, y, g, S, ox=0, oy=0):
             tone -= 0.21
         elif dx > S and dy > S and 0.85 * S <= corner_dist < 1.8 * S and outer_edge > 2:
             tone += 0.11
-        if _hash(math.floor(lx / 3), ly) > 9965 / 10000.0 and outer_edge > 4:
+        if not smooth and _hash(math.floor(lx / 3), ly) > 9965 / 10000.0 and outer_edge > 4:
             tone += 0.12 if _hash(lx, ly * 3) > 0.5 else -0.12
+    return _clamp(tone, 0.0, 1.0)
 
+
+def _bezel_color(x, y, g, S, ox=0, oy=0):
+    """RGBA (opaque) for integer pixel on the fullscreen bezel (dithered); None inside cavity."""
+    lx, ly = x - ox, y - oy
+    tone = _bezel_tone_c(lx + 0.5, ly + 0.5, g, S, smooth=False)
+    if tone is None:
+        return None
     r, gg, b = PALETTE[_dither_index(tone, lx, ly)]
     return (r, gg, b, 255)
 
 
 def draw_room_tv_bezel(c: PixelCanvas, bx=0, by=0):
-    """Draw the mini fullscreen.html-style silver bezel around the room TV's 192x108 screen.
-    Occupies box (bx..bx+209, by..by+117); pixels inside the curved cavity are left untouched."""
+    """Room-scale mini replica of the fullscreen.html bezel around the TV's 192x108 glass.
+    Rendered with 3x3 supersampled smooth lighting (no hash noise) so it stays clean and
+    polished at room resolution, quantized onto the same cool-silver palette."""
     g = _geom_room()
-    for ly in range(g['H']):
-        for lx in range(g['W']):
-            col = _bezel_color(lx, ly, g, ROOM_ZONE_SCALE)
-            if col is not None:
-                c.px(bx + lx, by + ly, col)
+    W, H = g['W'], g['H']
+    SUB = 3
+    for ly in range(H):
+        for lx in range(W):
+            acc = 0.0
+            hits = 0
+            for sy in range(SUB):
+                for sx in range(SUB):
+                    ux = lx + (sx + 0.5) / SUB
+                    uy = ly + (sy + 0.5) / SUB
+                    t = _bezel_tone_c(ux, uy, g, ROOM_ZONE_SCALE, smooth=True)
+                    if t is not None:
+                        acc += t
+                        hits += 1
+            if hits == 0:
+                continue                      # fully inside cavity -> glass shows through
+            tone = acc / hits if hits == SUB * SUB else acc / hits
+            # quantize smoothly onto the 14-tone palette (no dither => clean metal bands)
+            idx = int(round(_clamp(tone, 0.0, 1.0) * (len(PALETTE) - 1)))
+            r, gg, b = PALETTE[idx]
+            c.px(bx + lx, by + ly, (r, gg, b, 255))
 
 
 def draw_tv_fullscreen_frame(c: PixelCanvas):

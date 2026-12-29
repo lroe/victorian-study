@@ -330,6 +330,11 @@ def draw_crt_tv(c: PixelCanvas, screen_on=False):
             c.px(x, y, col)
     c.rect_outline(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PAL['wal_dd'])
 
+    # Dark gasket backing behind the bezel box (prevents walnut peeking at curved glass corners)
+    c.rect(ROOM_BEZEL_BOX['x'], ROOM_BEZEL_BOX['y'],
+           ROOM_BEZEL_BOX['x'] + ROOM_BEZEL_BOX['width'], ROOM_BEZEL_BOX['y'] + ROOM_BEZEL_BOX['height'],
+           hex_rgb('#0d0f14'))
+
     # EXACT 16:9 CRT glass screen (x: 252..444, y: 42..150 -> 192 x 108 px)
     crt_ramp = [
         hex_rgb('#2e332f'), hex_rgb('#3f4540'), hex_rgb('#4f564f'), hex_rgb('#5f665d'),
