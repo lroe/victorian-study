@@ -295,27 +295,30 @@ def _draw_knurled_dial(c: PixelCanvas, cx, cy, r, angle_rad):
 
 def draw_crt_tv(c: PixelCanvas, screen_on=False):
     """
-    LARGE EXACT 16:9 PRESENTATION CRT TV (screen: 192x108 px -> exact 10x scale of 1920x1080!).
-    Cabinet: x: 244..477, y: 31..175 | Screen: x: 252..444, y: 42..150 (192x108).
+    LARGE EXACT 16:9 CRT TV wearing the SAME cool brushed-silver bezel as the fullscreen
+    TV Focus camera (so the push-in zooms straight into this exact bezel).
+    Cabinet: x: 241..478, y: 31..174 | Bezel box: 210x118 at (243, 37)
+    Screen: x: 252..444, y: 42..150 (192x108 exact 16:9).
     """
-    x0, y0, x1, y1 = 244, 31, 477, 175
+    from tv_fullscreen import draw_room_tv_bezel, ROOM_BEZEL_BOX
+    x0, y0, x1, y1 = 241, 31, 478, 174
+    sx0, sy0, sx1, sy1 = 252, 42, 444, 150
 
-    c.rect(x0 + 3, y0 + 5, x1 + 3, y1 + 3, rgba(12, 6, 4, 125))
+    # Soft cast shadow behind the set
+    c.rect(x0 + 3, y0 + 5, x1 + 3, y1 + 4, rgba(12, 6, 4, 125))
 
-    # Tapered angled walnut legs solidly resting on credenza (y: 175..182)
-    c.fill_poly([(267, 175), (277, 175), (274, 182), (270, 182)], PAL['tv_wd'])
-    c.line(268, 175, 271, 182, PAL['tv_wl'])
-    c.fill_ellipse(272, 182, 5.5, 1.3, rgba(10, 5, 3, 160))
-    c.fill_poly([(443, 175), (453, 175), (450, 182), (446, 182)], PAL['tv_wd'])
-    c.line(444, 175, 447, 182, PAL['tv_wl'])
-    c.fill_ellipse(448, 182, 5.5, 1.3, rgba(10, 5, 3, 160))
+    # Tapered angled walnut legs resting on the credenza (y: 174..182)
+    for lx0 in (266, 444):
+        c.fill_poly([(lx0, y1), (lx0 + 10, y1), (lx0 + 7, 182), (lx0 + 3, 182)], PAL['tv_wd'])
+        c.line(lx0 + 1, y1, lx0 + 4, 182, PAL['tv_wl'])
+        c.fill_ellipse(lx0 + 8.5, 182, 5.5, 1.3, rgba(10, 5, 3, 160))
 
     # Outer walnut cabinet shell
     for y in range(y0, y1):
         for x in range(x0, x1):
             if y == y0 or x == x0:
                 col = PAL['tv_whi']
-            elif y == y0 + 1 or y == y0 + 2:
+            elif y <= y0 + 2 or x <= x0 + 1:
                 col = PAL['tv_wl']
             elif y == y1 - 1 or x == x1 - 1:
                 col = PAL['wal_dd']
@@ -325,66 +328,28 @@ def draw_crt_tv(c: PixelCanvas, screen_on=False):
                 g = math.sin(y * 0.22 + x * 0.025) * 0.5 + 0.5
                 col = PAL['tv_wl'] if g > 0.74 else (PAL['tv_wd'] if g < 0.20 else PAL['tv_wm'])
             c.px(x, y, col)
+    c.rect_outline(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PAL['wal_dd'])
 
-    c.rect_outline(x0 + 3, y0 + 3, x1 - 3, y1 - 3, PAL['wal_dd'])
-    c.rect_outline(x0 + 4, y0 + 4, x1 - 4, y1 - 4, PAL['tv_whi'])
-
-    # Antique warm pewter-silver metallic bezel framing 16:9 screen (x: 248..448, y: 36..156)
-    bz_dd = hex_rgb('#2e2d29')
-    bz_d  = hex_rgb('#4d4b44')
-    bz_m  = hex_rgb('#737065')
-    bz_l  = hex_rgb('#9b9788')
-    bz_hi = hex_rgb('#c2bda8')
-
-    bx0, by0, bx1, by1 = 248, 36, 448, 156
-    for y in range(by0, by1):
-        for x in range(bx0, bx1):
-            ny = (y - by0) / float(by1 - by0)
-            nx = (x - bx0) / float(bx1 - bx0)
-            if y <= by0 + 1 or x <= bx0 + 1:
-                col = bz_hi
-            elif y >= by1 - 2 or x >= bx1 - 2:
-                col = bz_dd
-            else:
-                sheen = 0.58 - ny * 0.22 - nx * 0.14
-                b = BAYER4[y & 3, x & 3]
-                col = bz_l if sheen > 0.48 + b * 0.06 else (bz_m if sheen > 0.30 + b * 0.06 else bz_d)
-            c.px(x, y, col)
-
-    # Crisp thin recessed inner frame hugging exact 192x108 (16:9) screen!
-    c.rect_outline(250, 40, 446, 152, bz_hi)
-    c.rect(251, 41, 445, 151, hex_rgb('#21221e'))
-
-    # EXACT 16:9 CRT glass screen (x: 252..444, y: 42..150 -> 192 x 108 px!)
+    # EXACT 16:9 CRT glass screen (x: 252..444, y: 42..150 -> 192 x 108 px)
     crt_ramp = [
-        hex_rgb('#2e332f'),
-        hex_rgb('#3f4540'),
-        hex_rgb('#4f564f'),
-        hex_rgb('#5f665d'),
-        hex_rgb('#6e746a'),
-        hex_rgb('#7d8378'),
-        hex_rgb('#8e9488'),
-        hex_rgb('#abb1a4'),
-        hex_rgb('#cdd2c4'),
+        hex_rgb('#2e332f'), hex_rgb('#3f4540'), hex_rgb('#4f564f'), hex_rgb('#5f665d'),
+        hex_rgb('#6e746a'), hex_rgb('#7d8378'), hex_rgb('#8e9488'), hex_rgb('#abb1a4'),
+        hex_rgb('#bcc2b5'), hex_rgb('#cdd2c4'),
     ]
-    sx0, sy0, sx1, sy1 = 252, 42, 444, 150
     sw, sh = sx1 - sx0, sy1 - sy0
     for ry in range(sh):
         for rx in range(sw):
             nx = (rx + 0.5) / (sw * 0.5) - 1.0
             ny = (ry + 0.5) / (sh * 0.5) - 1.0
-            # Gentle retro rounded corners while preserving crisp full 16:9 usable display!
             pillow = (abs(nx) ** 9.5) + (abs(ny) ** 9.5)
             if pillow > 0.992:
                 continue
             gx, gy = sx0 + rx, sy0 + ry
-
             d_cen = math.sqrt((nx + 0.14) ** 2 * 0.45 + (ny + 0.18) ** 2 * 0.72)
             lum = 0.72 - d_cen * 0.40
             if pillow > 0.72:
                 lum -= (pillow - 0.72) * 0.90
-
-            # Smooth sweeping curved studio-window specular sheen in upper-left quadrant
+            # sweeping studio-window specular sheen in upper-left quadrant
             if nx < -0.10 and ny < 0.20:
                 curve_d = math.hypot((nx + 0.10) * 1.02, (ny + 0.04) * 1.08)
                 if 0.70 < curve_d < 0.90:
@@ -394,10 +359,8 @@ def draw_crt_tv(c: PixelCanvas, screen_on=False):
                     top_fade = max(0.0, min(1.0, (-0.16 - nx) / 0.34))
                     left_fade = max(0.0, min(1.0, (0.16 - ny) / 0.26))
                     lum += (band ** 1.45) * ang_fade * top_fade * left_fade * 0.42
-
             if gy % 2 == 0:
                 lum -= 0.020
-
             pos = max(0.0, min(1.0, lum)) * (len(crt_ramp) - 1)
             idx = min(len(crt_ramp) - 2, int(pos))
             frac = pos - idx
@@ -405,27 +368,36 @@ def draw_crt_tv(c: PixelCanvas, screen_on=False):
             col = crt_ramp[idx + 1] if frac > b else crt_ramp[idx]
             c.px(gx, gy, col)
 
-    # Lower horizontal mid-century walnut valance & acoustic vent bar (x: 248..448, y: 158..171)
-    c.rect(248, 158, 448, 171, PAL['tv_wd'])
-    c.rect_outline(248, 158, 448, 171, PAL['ink'])
-    for gy in range(160, 169, 2):
-        c.rect(252, gy, 444, gy + 1, PAL['ink'])
-        c.rect(252, gy + 1, 444, gy + 2, PAL['tv_wm'])
+    # Cool brushed-silver bezel — exact zone-scaled replica of the fullscreen.html bezel!
+    draw_room_tv_bezel(c, ROOM_BEZEL_BOX['x'], ROOM_BEZEL_BOX['y'])
+
+    # Lower horizontal walnut valance & acoustic vent bar (x: 243..453, y: 157..171)
+    c.rect(243, 157, 453, 171, PAL['tv_wd'])
+    c.rect_outline(243, 157, 453, 171, PAL['ink'])
+    for gy in range(159, 169, 2):
+        c.rect(246, gy, 450, gy + 1, PAL['ink'])
+        c.rect(246, gy + 1, 450, gy + 2, PAL['tv_wm'])
     # Tiny centered brass nameplate plaque
     c.rect(334, 161, 362, 168, PAL['brass_d'])
     c.rect(335, 162, 361, 167, PAL['brass_l'])
     c.rect(336, 163, 360, 165, PAL['brass_hi'])
 
-    # Slim sleek vertical walnut control strip on far right (x: 450..473, y: 36..171)
-    px0, py0, px1, py1 = 450, 36, 473, 171
+    # Slim vertical walnut control strip on far right (x: 456..475, y: 38..171)
+    px0, py0, px1, py1 = 456, 38, 475, 171
     c.rect(px0, py0, px1, py1, PAL['tv_wd'])
     c.rect_outline(px0, py0, px1, py1, PAL['wal_dd'])
 
-    # Upper perforated acoustic speaker grille (speaker above, y: 38..92)
-    c.rect(px0 + 2, 38, px1 - 2, 92, PAL['tv_wd'])
-    c.rect_outline(px0 + 2, 38, px1 - 2, 92, PAL['ink'])
-    for gy in range(41, 90, 2):
-        for gx in range(453, 470, 2):
+    bz_dd = hex_rgb('#2e2d29')
+    bz_d = hex_rgb('#4d4b44')
+    bz_m = hex_rgb('#737065')
+    bz_l = hex_rgb('#9b9788')
+    bz_hi = hex_rgb('#c2bda8')
+
+    # Upper perforated acoustic speaker grille (speaker above, y: 40..92)
+    c.rect(px0 + 2, 40, px1 - 2, 92, PAL['tv_wd'])
+    c.rect_outline(px0 + 2, 40, px1 - 2, 92, PAL['ink'])
+    for gy in range(43, 90, 2):
+        for gx in range(px0 + 3, px1 - 3, 2):
             c.px(gx, gy, PAL['ink'])
             c.px(gx + 1, gy, PAL['tv_wl'] if (gx + gy) % 4 == 0 else PAL['tv_wm'])
             c.px(gx, gy + 1, PAL['tv_wd'])
@@ -437,14 +409,14 @@ def draw_crt_tv(c: PixelCanvas, screen_on=False):
     for sx_s, sy_s in ((px0 + 3, 99), (px1 - 4, 99), (px0 + 3, 160), (px1 - 4, 160)):
         c.px(sx_s, sy_s, bz_dd)
 
-    _draw_knurled_dial(c, 461, 113, 5.2, -0.7)
-    _draw_knurled_dial(c, 461, 134, 5.0, 0.9)
+    _draw_knurled_dial(c, 465.5, 112, 4.6, -0.7)
+    _draw_knurled_dial(c, 465.5, 132, 4.4, 0.9)
 
-    for kx in (456, 466):
-        c.fill_ellipse(kx, 151, 2.5, 2.5, bz_dd)
-        c.fill_ellipse(kx, 151, 1.9, 1.9, bz_hi)
-        c.px(kx, 150, PAL['bz_spec'])
+    for kx in (461, 470):
+        c.fill_ellipse(kx, 150, 2.3, 2.3, bz_dd)
+        c.fill_ellipse(kx, 150, 1.7, 1.7, bz_hi)
+        c.px(kx, 149, PAL['bz_spec'])
 
     # Tiny antique brass power badge
-    c.rect(457, 165, 465, 168, PAL['brass_m'])
-    c.rect(458, 166, 464, 167, PAL['brass_spec'])
+    c.rect(461, 165, 470, 168, PAL['brass_m'])
+    c.rect(462, 166, 469, 167, PAL['brass_spec'])

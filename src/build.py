@@ -348,7 +348,7 @@ def generate_html(layers_b64, manifest, ref_b64):
       <div class="asset-card">
         <div class="card-cap">Fullscreen Silver CRT Bezel Frame</div>
         <div class="checker"><img id="ast-tv-fs" style="width:100%;" alt="TV Fullscreen Frame" /></div>
-        <div class="asset-meta"><span>480 &times; 270 px</span><span>Port of fullscreen.html bezel &bull; 440&times;242 cavity</span></div>
+        <div class="asset-meta"><span>480 &times; 270 px</span><span>Port of fullscreen.html bezel &bull; 440&times;246 cavity</span></div>
         <button data-dl="tv_frame_fullscreen">Download tv_frame_fullscreen.png</button>
       </div>
       <div class="asset-card">
@@ -969,9 +969,13 @@ const CAM_AVATAR = () => {{
   return {{ x: c.x, y: c.y, w: c.width, h: c.height }};
 }};
 const CAM_TV = () => {{
-  // The TV screen's rect in ROOM coordinates — the camera pushes right into the CRT glass
-  const t = MANIFEST.tv_screen;
-  return {{ x: t.x, y: t.y, w: t.width, h: t.height }};
+  // Zoom target in ROOM coords chosen so the room TV's 192x108 glass maps EXACTLY onto the
+  // fullscreen bezel's cavity (20,12,440,246): the TV content stays put while the room's own
+  // silver bezel swells to the stage edges and sharpens into the fullscreen bezel.
+  const t = MANIFEST.tv_screen, cav = MANIFEST.tv_fullscreen_screen;
+  const w = t.width * W / cav.width;
+  const h = t.height * H / cav.height;
+  return {{ x: t.x - cav.x * w / W, y: t.y - cav.y * h / H, w: w, h: h }};
 }};
 const CAM_MAIN = () => ({{ x: 0, y: 0, w: W, h: H }});
 

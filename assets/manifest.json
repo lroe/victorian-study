@@ -31,9 +31,9 @@
   },
   "tv_fullscreen_screen": {
     "x": 20,
-    "y": 14,
+    "y": 12,
     "width": 440,
-    "height": 242,
+    "height": 246,
     "aspect_ratio": "16:9"
   },
   "camera_avatar_crop": {
