@@ -213,31 +213,35 @@ def _bezel_color(x, y, g, S, ox=0, oy=0):
 
 
 def draw_room_tv_bezel(c: PixelCanvas, bx=0, by=0):
-    """Room-scale mini replica of the fullscreen.html bezel around the TV's 192x108 glass.
-    Rendered with 3x3 supersampled smooth lighting (no hash noise) so it stays clean and
-    polished at room resolution, quantized onto the same cool-silver palette."""
-    g = _geom_room()
-    W, H = g['W'], g['H']
-    SUB = 3
-    for ly in range(H):
-        for lx in range(W):
-            acc = 0.0
-            hits = 0
-            for sy in range(SUB):
-                for sx in range(SUB):
-                    ux = lx + (sx + 0.5) / SUB
-                    uy = ly + (sy + 0.5) / SUB
-                    t = _bezel_tone_c(ux, uy, g, ROOM_ZONE_SCALE, smooth=True)
-                    if t is not None:
-                        acc += t
-                        hits += 1
-            if hits == 0:
-                continue                      # fully inside cavity -> glass shows through
-            tone = acc / hits if hits == SUB * SUB else acc / hits
-            # quantize smoothly onto the 14-tone palette (no dither => clean metal bands)
-            idx = int(round(_clamp(tone, 0.0, 1.0) * (len(PALETTE) - 1)))
-            r, gg, b = PALETTE[idx]
-            c.px(bx + lx, by + ly, (r, gg, b, 255))
+    """Exact 210x118 room-scale replica generated directly from the 480x270 fullscreen.html bezel
+    so color balance, corner bow, bevels, and highlights match 100% seamlessly during zoom-in."""
+    from PIL import Image
+    import numpy as np
+
+    fs = PixelCanvas(480, 270)
+    draw_tv_fullscreen_frame(fs)
+    # Use clean area-box downsampling strictly for the opaque metallic bezel (keep cavity crisp!)
+    arr = fs.buf.copy()
+    # Mask out subtle semi-transparent glare inside cavity before resizing so glass stays spotless
+    arr[arr[..., 3] < 245, 3] = 0
+    arr[arr[..., 3] < 245, :3] = 0
+    # Premultiply RGB by alpha so edges don't darken with black
+    rgb_f = arr[..., :3].astype(np.float32) * (arr[..., 3:4].astype(np.float32) / 255.0)
+    a_f = arr[..., 3:4].astype(np.float32)
+    prem = np.concatenate([rgb_f, a_f], axis=2).astype(np.uint8)
+    small = np.array(Image.fromarray(prem, mode='RGBA').resize((210, 118), Image.Resampling.BOX))
+    sa = small[..., 3].astype(np.float32)
+    for ly in range(118):
+        for lx in range(210):
+            if sa[ly, lx] < 120:
+                continue
+            inv = 255.0 / max(1.0, sa[ly, lx])
+            r = min(255, int(round(small[ly, lx, 0] * inv)))
+            gg = min(255, int(round(small[ly, lx, 1] * inv)))
+            b = min(255, int(round(small[ly, lx, 2] * inv)))
+            # Snap cleanly onto nearest tone in the exact 14-tone fullscreen.html palette!
+            best = min(PALETTE, key=lambda p: (p[0] - r) ** 2 + (p[1] - gg) ** 2 + (p[2] - b) ** 2)
+            c.px(bx + lx, by + ly, (best[0], best[1], best[2], 255))
 
 
 def draw_tv_fullscreen_frame(c: PixelCanvas):

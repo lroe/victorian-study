@@ -643,7 +643,7 @@ function stepCharacter(dt) {{
   updateAnimButtons();
 }}
 
-function drawLayeredSeatedPuppet() {{
+function drawLayeredSeatedPuppet(skipNativeHead) {{
   const a = charAnim;
   const by = a.breathOff;
   const hy = by + a.headLagY;
@@ -652,9 +652,11 @@ function drawLayeredSeatedPuppet() {{
   ctx.drawImage(images.seat_shadow, SX, SY);
   // 1. Back / supporting leg (planted solidly on Persian rug!)
   ctx.drawImage(images.seat_leg_back, SX, SY);
-  // 2. Head tucked seamlessly behind open shirt collar (with overlapping lag!)
-  const headImg = images['seat_head_' + a.headState] || images.seat_head_idle;
-  ctx.drawImage(headImg, SX, SY + hy);
+  // 2. Head tucked seamlessly behind open shirt collar (skipped in HD Avatar+Fire mode so ZERO double-layer!)
+  if (!skipNativeHead) {{
+    const headImg = images['seat_head_' + a.headState] || images.seat_head_idle;
+    ctx.drawImage(headImg, SX, SY + hy);
+  }}
   // 3. Reclining C-curve velvet torso (subtle breath!)
   ctx.drawImage(images.seat_torso, SX, SY + by);
   // 4a. Crossed foreground THIGH — 100% LOCKED to hip underneath jacket skirt!
@@ -993,19 +995,19 @@ function easeInOutSine(t) {{ return 0.5 - 0.5 * Math.cos(Math.PI * t); }}
 function lerpRect(a, b, t) {{
   return {{ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t }};
 }}
-// On a push-in to TV the rect zoom finishes at 82% of the timeline, then the bezel settles in
-function camRectSpan() {{ return (cam.tvTo > cam.tvFrom + 0.001) ? 0.82 : 1.0; }}
+// Smooth liquid-silk TV push-in: zoom reaches full bezel at 92%, silver grain crossfades smoothly from 58%..96%
+function camRectSpan() {{ return (cam.tvTo > cam.tvFrom + 0.001) ? 0.92 : 1.0; }}
 function camViewAt(p) {{
   const span = camRectSpan();
   return lerpRect(cam.from, cam.to, easeInOutCubic(Math.min(1, p / span)));
 }}
 function camBlendAt(p) {{
   if (cam.tvTo > cam.tvFrom) {{
-    const s = Math.max(0, (p - 0.82) / 0.18);
+    const s = Math.max(0, Math.min(1, (p - 0.58) / 0.38));
     return cam.tvFrom + (cam.tvTo - cam.tvFrom) * easeInOutSine(s);
   }}
   if (cam.tvTo < cam.tvFrom) {{
-    const s = Math.min(1, p / 0.24);
+    const s = Math.min(1, p / 0.36);
     return cam.tvFrom + (cam.tvTo - cam.tvFrom) * easeInOutSine(s);
   }}
   return cam.tvTo;
@@ -1096,7 +1098,8 @@ function renderScene() {{
     }} else if (charAnim.mode === 'sit_down') {{
       ctx.drawImage(images.char_sit_transition_sheet, charAnim.sitFrame * 100, 0, 100, 124, SX, SY, 100, 124);
     }} else {{
-      drawLayeredSeatedPuppet();
+      const useHdHead = (cam.mode === 'avatar' && !cam.busy);
+      drawLayeredSeatedPuppet(useHdHead);
       if (cam.mode === 'main' && !cam.busy) drawSpeechBubble(charAnim.dialogText);
     }}
   }}
@@ -1126,8 +1129,36 @@ function renderScene() {{
     ctx.drawImage(roomBuf, v.x, v.y, v.w, v.h, 0, 0, W, H);
   }}
 
-  // ---- 3. Crisp avatar-mode speech bubble once settled on the avatar ----
-  if (cam.mode === 'avatar' && !cam.busy) drawAvatarBubble();
+  // ---- 3. Spotless 1:1 HD `refface.png` head + clean sculpted neck in Avatar + Fire close-up ----
+  if (cam.mode === 'avatar' && !cam.busy) {{
+    if (state.showChar && charAnim.mode !== 'walk_in' && charAnim.mode !== 'walk_loop' && charAnim.mode !== 'pause_turn' && charAnim.mode !== 'sit_down') {{
+      const crop = MANIFEST.camera_avatar_crop;
+      const hdHead = images['head_hd_' + charAnim.headState] || images.head_hd_idle;
+      if (hdHead) {{
+        const hy = charAnim.breathOff + charAnim.headLagY;
+        const dx = Math.round((81 - crop.x) * 2);         // 158 (exact center x=178!)
+        const dy = Math.round((141 + hy - crop.y) * 2);    // 58 + hy*2
+        const neckTop = dy + 44;
+        const neckBot = Math.round((168 + charAnim.breathOff - crop.y) * 2) + 2; // exact collar lip!
+        // Draw single clean centered neck (ZERO double-layer native neck poking out!)
+        ctx.fillStyle = '#180907';
+        ctx.fillRect(dx + 10, neckTop, 19, Math.max(4, neckBot - neckTop));
+        ctx.fillStyle = '#c86838';
+        ctx.fillRect(dx + 12, neckTop, 4, Math.max(4, neckBot - neckTop));
+        ctx.fillStyle = '#e89656';
+        ctx.fillRect(dx + 16, neckTop, 8, Math.max(4, neckBot - neckTop));
+        ctx.fillStyle = '#f4b072';
+        ctx.fillRect(dx + 24, neckTop, 3, Math.max(4, neckBot - neckTop));
+        // Soft natural jaw cast shadow directly beneath chin
+        ctx.fillStyle = '#a8522c';
+        ctx.fillRect(dx + 12, neckTop + 2, 15, 2);
+        // Clean pixel-exact 1:1 `refface.png` head sitting straight on top!
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(hdHead, dx, dy, 40, 52);
+      }}
+    }}
+    drawAvatarBubble();
+  }}
 
   // ---- 4. Fullscreen bezel dissolve (TV push-in arrival / departure crossfade) ----
   if (cam.tvBlend > 0.004) {{
@@ -1380,7 +1411,12 @@ def main():
     rig['walk_sheet'].save(os.path.join(ASSETS_DIR, 'char_walk_sheet.png'))
     rig['sit_sheet'].save(os.path.join(ASSETS_DIR, 'char_sit_transition_sheet.png'))
 
-    # Save modular seated puppet layers for game engine integration too!
+    # Also save all 5 HD 40x52 `refface.png` heads for crisp 1:1 Avatar + Fire close-up!
+    hd_dir = os.path.join(ASSETS_DIR, 'head_hd')
+    os.makedirs(hd_dir, exist_ok=True)
+    hd_heads = sl['heads_hd']
+    for hk, hc in hd_heads.items():
+        hc.save(os.path.join(hd_dir, f'head_{hk}.png'))
     puppet_dir = os.path.join(ASSETS_DIR, 'seated_puppet')
     os.makedirs(puppet_dir, exist_ok=True)
     puppet_keys = [
@@ -1424,7 +1460,7 @@ def main():
         },
         'tv_screen': {'x': 252, 'y': 42, 'width': 192, 'height': 108, 'aspect_ratio': '16:9'},
         'tv_fullscreen_screen': TV_FS_SCREEN,
-        'camera_avatar_crop': {'x': 6, 'y': 116, 'width': 240, 'height': 135, 'aspect_ratio': '16:9', 'scale': 2},
+        'camera_avatar_crop': {'x': 2, 'y': 112, 'width': 240, 'height': 135, 'aspect_ratio': '16:9', 'scale': 2},
         'camera_modes': ['main', 'tv', 'avatar'],
         'character_sitting': anchor,
         'character_standing': {'file': 'character_standing.png', 'width': 54, 'height': 122, 'feet_y': 116},
@@ -1452,6 +1488,8 @@ def main():
     }
     for pk in puppet_keys:
         layers_b64[f'seat_{pk}'] = to_b64_png(sl[pk].to_image())
+    for hk, hc in hd_heads.items():
+        layers_b64[f'head_hd_{hk}'] = to_b64_png(hc.to_image())
 
     html = generate_html(layers_b64, manifest, to_b64_png(ref_small))
     out_html = os.path.join(ROOT, 'index.html')

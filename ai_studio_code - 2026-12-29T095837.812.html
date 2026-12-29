@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scene 33 — Not Even Close (The Optimism Crack)</title>
+<style>
+  @font-face {
+    font-family: 'Chakra Petch';
+    src: local('Chakra Petch Medium'), local('ChakraPetch-Medium'),
+         url('./assets/fonts/ChakraPetch-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Chakra Petch';
+    src: local('Chakra Petch SemiBold'), local('ChakraPetch-SemiBold'),
+         url('./assets/fonts/ChakraPetch-SemiBold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Chakra Petch';
+    src: local('Chakra Petch Bold'), local('ChakraPetch-Bold'),
+         url('./assets/fonts/ChakraPetch-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --bg-theater: #0c0a0a;
+    --panel-bg: #171212;
+    --panel-border: #332727;
+    --ink-cream: #f6eed9;
+    --ink-muted: #a0918b;
+    --gold: #e3b252;
+    --crimson: #c43e35;
+    --crimson-bright: #eb4f44;
+    --font-ui: 'Chakra Petch', 'Bahnschrift', 'DIN Alternate', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-theater);
+    color: var(--ink-cream);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  body.clean-mode {
+    padding: 0;
+    gap: 0;
+    background: #000;
+  }
+  body.clean-mode .director-chrome {
+    display: none !important;
+  }
+  body.clean-mode .stage-shell {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .stage-shell {
+    position: relative;
+    width: min(96vw, calc((100vh - 156px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    background: #130f0f;
+    border: 1px solid #302424;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(227, 178, 82, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stage-inner {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+    overflow: hidden;
+    background: #181515;
+  }
+
+  .camera-layer {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+    will-change: transform;
+  }
+
+  /* Overscanned 720x405 pixel canvases scaled 3x so smooth camera pan/zoom/recoil never clips */
+  .pixel-canvas {
+    position: absolute;
+    left: -120px;
+    top: -68px;
+    width: 2160px;
+    height: 1215px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+  }
+
+  #ambientLight {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    pointer-events: none;
+    display: block;
+  }
+
+  .film-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.032;
+    mix-blend-mode: overlay;
+    background-image: radial-gradient(rgba(255, 240, 224, 0.65) 0.5px, transparent 0.5px);
+    background-size: 4px 4px;
+  }
+
+  #uiLayer {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    pointer-events: none;
+  }
+
+  /* 4 Pillar Shield Labels + Employed Banner */
+  .shields-ui-group {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 560px;
+    transform-origin: 960px 184px;
+    will-change: transform, opacity;
+  }
+
+  .shield-tag {
+    position: absolute;
+    top: 342px;
+    transform: translate(-50%, -50%);
+    padding: 8px 18px 7px;
+    background: rgba(24, 17, 15, 0.94);
+    border: 2.5px solid #d4a446;
+    box-shadow: 4px 4px 0 #0c0807;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 36px;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: #f8eed9;
+    white-space: nowrap;
+  }
+
+  .employed-ribbon {
+    position: absolute;
+    left: 50%;
+    top: 452px;
+    transform: translate(-50%, -50%);
+    padding: 12px 42px 10px;
+    background: linear-gradient(180deg, #f2ca70 0%, #dca33f 55%, #b57e25 100%);
+    border: 4px solid #261610;
+    box-shadow: 0 0 0 2px #f6dd96, 6px 6px 0 #0e0908;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 42px;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    color: #1c100c;
+    opacity: 0;
+    white-space: nowrap;
+  }
+
+  /* Equality Question Card: HARD TO AUTOMATE [= / ≠] WELL PAID? (52px Bold) */
+  .equation-stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    padding: 24px 46px 22px;
+    background: rgba(22, 16, 16, 0.95);
+    border: 3px solid #6b5642;
+    box-shadow: 8px 8px 0 #0b0808;
+    opacity: 0;
+    white-space: nowrap;
+  }
+
+  .eq-part {
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 52px;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: #faf1df;
+    text-shadow: 3px 3px 0 #100b0a;
+    transition: transform 0.18s ease-out, color 0.15s;
+  }
+
+  .eq-op {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 64px;
+    line-height: 1;
+    color: #f5ce74;
+    text-shadow: 3px 3px 0 #100b0a;
+  }
+
+  .eq-slash {
+    position: absolute;
+    width: 64px;
+    height: 9px;
+    background: #eb4f44;
+    box-shadow: 0 2px 0 #100b0a;
+    transform: rotate(-64deg) scaleX(0);
+    transform-origin: center center;
+  }
+
+  /* Heavy Crimson-Iron Letterpress Slam: NO. NOT EVEN CLOSE. (78px Bold) */
+  .slam-wrap {
+    position: absolute;
+    left: 50%;
+    top: 75%;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .slam-block {
+    padding: 24px 58px 22px;
+    background: linear-gradient(180deg, #cf463c 0%, #ab2e26 55%, #821d17 100%);
+    border: 6px solid #160b0a;
+    box-shadow:
+      0 0 0 3px #f0897d,
+      10px 10px 0 #090505,
+      0 0 50px rgba(196, 62, 53, 0.42);
+  }
+
+  .slam-text {
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 78px;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: #fff3eb;
+    text-shadow: 5px 5px 0 #1a0908;
+    white-space: nowrap;
+  }
+
+  .exit-fade {
+    position: absolute;
+    inset: 0;
+    background: #171010;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* External Director Scrubber Controls */
+  .director-chrome {
+    width: min(96vw, calc((100vh - 156px) * 16 / 9));
+    min-width: 300px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  .scrubber-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    background: #251d1d;
+    color: var(--ink-cream);
+    border: 1px solid #453535;
+    border-radius: 5px;
+    padding: 5px 11px;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .ctrl-btn:hover {
+    background: #352929;
+    border-color: var(--gold);
+  }
+  .ctrl-btn.active {
+    background: #3d2824;
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .time-readout {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    min-width: 118px;
+  }
+
+  .beat-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: #efe2d2;
+    background: #251d1d;
+    border: 1px solid #3f3030;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .zone-jumps {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .timeline-track-wrap {
+    position: relative;
+    padding: 6px 0 4px;
+  }
+
+  input[type="range"].scrubber-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: #3c2a2a;
+    outline: none;
+    cursor: pointer;
+    border: 1px solid #4d3636;
+  }
+  input[type="range"].scrubber-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--gold);
+    border: 2px solid #171010;
+    cursor: grab;
+  }
+  input[type="range"].scrubber-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--gold);
+    border: 2px solid #171010;
+    cursor: grab;
+  }
+
+  .beat-ticks {
+    position: relative;
+    height: 14px;
+    margin-top: 2px;
+  }
+
+  .beat-tick {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .beat-tick:hover, .beat-tick.current {
+    color: var(--gold);
+  }
+  .beat-tick::before {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 5px;
+    background: currentColor;
+    margin: 0 auto 1px;
+  }
+
+  .narration-bar {
+    font-size: 13px;
+    line-height: 1.35;
+    color: #d6c5c2;
+    border-top: 1px solid #2b2020;
+    padding-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .narration-bar strong {
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .hint-keys {
+    font-size: 11px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage-shell" id="stageShell">
+    <div class="stage-inner" id="stageInner">
+      <!-- Depth Plane 1: Dark Slate-Espresso Concrete Letterpress Bench (0.4x parallax) -->
+      <div class="camera-layer" id="bgLayer">
+        <canvas class="pixel-canvas" id="pixelBg" width="720" height="405"></canvas>
+      </div>
+
+      <!-- Depth Plane 2: Splitting Gold Poster Card, 4 Brass Shields, Fissure & Dust (1.0x camera) -->
+      <div class="camera-layer" id="midLayer">
+        <canvas class="pixel-canvas" id="pixelMid" width="720" height="405"></canvas>
+      </div>
+
+      <!-- Smooth Non-Dithered Soft Ambient Lighting & Moody Vignette -->
+      <canvas id="ambientLight" width="1920" height="1080"></canvas>
+
+      <!-- Depth Plane 3: Subtle Foreground Cast-Iron Press Frame Corners (1.35x parallax) -->
+      <div class="camera-layer" id="fgLayer">
+        <canvas class="pixel-canvas" id="pixelFg" width="720" height="405"></canvas>
+      </div>
+
+      <div class="film-grain"></div>
+
+      <!-- Mobile-Readable Chakra Petch Layer (36px-78px) -->
+      <div class="camera-layer" id="uiLayer">
+        <div class="shields-ui-group" id="shieldsUiGroup">
+          <div class="shield-tag" style="left: 422px;">PRESENCE</div>
+          <div class="shield-tag" style="left: 780px;">PROVENANCE</div>
+          <div class="shield-tag" style="left: 1138px;">ACCOUNTABILITY</div>
+          <div class="shield-tag" style="left: 1497px;">AFFINITY</div>
+          <div class="employed-ribbon" id="employedRibbon">EMPLOYED</div>
+        </div>
+
+        <div class="equation-stage" id="equationStage">
+          <span class="eq-part" id="eqLeft">HARD TO AUTOMATE</span>
+          <span class="eq-op" id="eqOp">=<div class="eq-slash" id="eqSlash"></div></span>
+          <span class="eq-part" id="eqRight">WELL PAID?</span>
+        </div>
+
+        <div class="slam-wrap" id="slamWrap">
+          <div class="slam-block">
+            <span class="slam-text">NO. NOT EVEN CLOSE.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="exit-fade" id="exitFade"></div>
+    </div>
+  </div>
+
+  <div class="director-chrome" id="directorChrome">
+    <div class="scrubber-top">
+      <button class="ctrl-btn active" id="btnPlayPause">PAUSE</button>
+      <button class="ctrl-btn" id="btnRestart">RESET</button>
+      <span class="time-readout" id="timeReadout">00.00s / 19.50s</span>
+      <span class="beat-pill" id="beatLabel">BEAT 0 · GOLDEN POSTER</span>
+      <button class="ctrl-btn" id="btnSpeed">1.0×</button>
+      <div class="zone-jumps">
+        <button class="ctrl-btn zone-btn" data-t="2.8">1 · MOOD DARKEN</button>
+        <button class="ctrl-btn zone-btn" data-t="6.4">2 · EMPLOYED</button>
+        <button class="ctrl-btn zone-btn" data-t="10.0">3 · EQUATION</button>
+        <button class="ctrl-btn zone-btn" data-t="15.2">4 · CRACK SLAM</button>
+        <button class="ctrl-btn" id="btnClean" title="Hide controls (H)">CLEAN</button>
+      </div>
+    </div>
+    <div class="timeline-track-wrap">
+      <input type="range" class="scrubber-range" id="scrubber" min="0" max="19.5" step="0.01" value="0" />
+      <div class="beat-ticks" id="beatTicks"></div>
+    </div>
+    <div class="narration-bar">
+      <span id="narrationLine"><strong>VOICEOVER:</strong> "This is the exact spot where optimistic advice usually stops—"</span>
+      <span class="hint-keys">SPACE Play/Pause · ←/→ ±0.25s · H Hide Chrome</span>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DURATION = 19.5;
+  const PW = 720;
+  const PH = 405;
+  const OX = 40;
+  const OY = 22;
+
+  const SCENE_TIMELINE = [
+    { id: 'B0', label: 'BEAT 0 · GOLDEN POSTER', t: 0.0, end: 2.5, vo: '"This is the exact spot where optimistic advice usually stops—"' },
+    { id: 'B1', label: 'BEAT 1 · HARDEST PART', t: 2.5, end: 6.1, vo: '"and skips the hardest part of the whole picture."' },
+    { id: 'B2', label: 'BEAT 2 · EMPLOYED', t: 6.1, end: 9.6, vo: '"Let’s grant that all four of those forces really do keep tens of millions of humans employed."' },
+    { id: 'B3', label: 'BEAT 3 · WELL PAID?', t: 9.6, end: 15.1, vo: '"Now ask the tougher question: does ‘hard to automate’ automatically mean ‘well paid’?"' },
+    { id: 'B4', label: 'BEAT 4 · NOT EVEN CLOSE', t: 15.1, end: 19.5, vo: '"No. Not even close."' }
+  ];
+  window.SCENE_TIMELINE = SCENE_TIMELINE;
+
+  const BAYER4 = [
+    [ 0,  8,  2, 10],
+    [12,  4, 14,  6],
+    [ 3, 11,  1,  9],
+    [15,  7, 13,  5]
+  ];
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function easeInOutCubic(t) {
+    t = clamp(t, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+  function easeOutBack(t) {
+    t = clamp(t, 0, 1);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function hash2(x, y) {
+    let h = (x * 374761393 + y * 668265263) | 0;
+    h = (h ^ (h >> 13)) * 1274126177;
+    return ((h ^ (h >> 16)) >>> 0) / 4294967295;
+  }
+
+  class PixelBuffer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.w = canvas.width;
+      this.h = canvas.height;
+      this.ctx = canvas.getContext('2d');
+      this.img = this.ctx.createImageData(this.w, this.h);
+      this.data = this.img.data;
+    }
+
+    set(x, y, rgb, a = 255) {
+      x = x | 0; y = y | 0;
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+      const i = (y * this.w + x) * 4;
+      if (a >= 255) {
+        this.data[i] = rgb[0];
+        this.data[i + 1] = rgb[1];
+        this.data[i + 2] = rgb[2];
+        this.data[i + 3] = 255;
+      } else if (a > 0) {
+        const inv = 255 - a;
+        this.data[i] = (this.data[i] * inv + rgb[0] * a) / 255;
+        this.data[i + 1] = (this.data[i + 1] * inv + rgb[1] * a) / 255;
+        this.data[i + 2] = (this.data[i + 2] * inv + rgb[2] * a) / 255;
+        this.data[i + 3] = 255;
+      }
+    }
+
+    rect(x, y, w, h, hex, a = 255) {
+      const c = typeof hex === 'string' ? hexToRgb(hex) : hex;
+      const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0);
+      const x1 = Math.min(this.w, (x + w) | 0), y1 = Math.min(this.h, (y + h) | 0);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) this.set(px, py, c, a);
+      }
+    }
+
+    ditherRect(x, y, w, h, hexA, hexB, ratio) {
+      const a = typeof hexA === 'string' ? hexToRgb(hexA) : hexA;
+      const b = typeof hexB === 'string' ? hexToRgb(hexB) : hexB;
+      const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0);
+      const x1 = Math.min(this.w, (x + w) | 0), y1 = Math.min(this.h, (y + h) | 0);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          const thr = (BAYER4[py & 3][px & 3] + 0.5) / 16;
+          this.set(px, py, ratio > thr ? b : a);
+        }
+      }
+    }
+
+    ditherRamp(x, y, w, h, hexStops, dir = 'v', grainAmt = 0.06) {
+      const rgbs = hexStops.map(hexToRgb);
+      const n = rgbs.length - 1;
+      const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0);
+      const x1 = Math.min(this.w, (x + w) | 0), y1 = Math.min(this.h, (y + h) | 0);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          let t = dir === 'v' ? (py - y) / Math.max(1, h - 1) : (px - x) / Math.max(1, w - 1);
+          if (grainAmt > 0) t += (hash2(px, py) - 0.5) * grainAmt;
+          t = clamp(t, 0, 0.9999);
+          const seg = t * n;
+          const idx = Math.floor(seg);
+          const frac = seg - idx;
+          const thr = (BAYER4[py & 3][px & 3] + 0.5) / 16;
+          this.set(px, py, frac > thr ? rgbs[idx + 1] : rgbs[idx]);
+        }
+      }
+    }
+
+    ditherEllipse(cx, cy, rx, ry, hexL, hexM, hexD, lx = -0.35, ly = -0.45, outlineHex = null) {
+      const cL = hexToRgb(hexL), cM = hexToRgb(hexM), cD = hexToRgb(hexD);
+      const cO = outlineHex ? hexToRgb(outlineHex) : null;
+      const x0 = Math.floor(cx - rx - 2), x1 = Math.ceil(cx + rx + 2);
+      const y0 = Math.floor(cy - ry - 2), y1 = Math.ceil(cy + ry + 2);
+      for (let py = y0; py <= y1; py++) {
+        for (let px = x0; px <= x1; px++) {
+          const nx = (px - cx) / rx, ny = (py - cy) / ry;
+          const dist = nx * nx + ny * ny;
+          if (dist <= 1.0) {
+            if (cO && dist > 0.84) { this.set(px, py, cO); continue; }
+            const nz = Math.sqrt(Math.max(0, 1 - dist));
+            let shade = clamp((nx * lx + ny * ly + nz * 0.65 + 0.35) / 1.15, 0, 0.999);
+            const thr = (BAYER4[py & 3][px & 3] + 0.5) / 16;
+            const col = shade > 0.55
+              ? (((shade - 0.55) / 0.45) > thr ? cL : cM)
+              : ((shade / 0.55) > thr ? cM : cD);
+            this.set(px, py, col);
+          }
+        }
+      }
+    }
+
+    commit() {
+      this.ctx.putImageData(this.img, 0, 0);
+    }
+  }
+
+  // =========================================================================
+  // 2. BAKE DEPTH PLANES (SLATE-ESPRESSO CONCRETE BENCH + BRASS CORNER CLAMPS)
+  // =========================================================================
+  const bgCanvas = document.getElementById('pixelBg');
+  const pbBg = new PixelBuffer(bgCanvas);
+  pbBg.ditherRamp(0, 0, PW, PH, ['#120e0e', '#1a1515', '#221b1b', '#171212'], 'v', 0.14);
+  for (let gx = 40; gx < PW; gx += 48) pbBg.rect(gx, 0, 1, PH, '#100c0c', 120);
+  for (let gy = 30; gy < PH; gy += 48) pbBg.rect(0, gy, PW, 1, '#100c0c', 120);
+  pbBg.commit();
+
+  const fgCanvas = document.getElementById('pixelFg');
+  const pbFg = new PixelBuffer(fgCanvas);
+  for (const [cx, cy] of [[24, 24], [PW - 24, 24], [24, PH - 24], [PW - 24, PH - 24]]) {
+    pbFg.ditherEllipse(cx, cy, 12, 12, '#4a3d38', '#2a2220', '#161110', -0.3, -0.4, '#0c0808');
+    pbFg.rect(cx - 2, cy - 2, 4, 4, '#8a6b35');
+  }
+  pbFg.commit();
+
+  // =========================================================================
+  // 3. PRE-BAKE SPLIT PARCHMENT POSTER HALVES + 4 SCULPTED BRASS SHIELDS
+  // =========================================================================
+  function crackOffsetAtY(py) {
+    const yRel = py - (OY + 18);
+    return Math.round(
+      Math.sin(yRel * 0.085) * 6
+      + Math.sin(yRel * 0.27) * 3.5
+      + Math.cos(yRel * 0.51) * 2
+    );
+  }
+
+  const posterLeft = document.createElement('canvas');
+  posterLeft.width = PW; posterLeft.height = PH;
+  const pbL = new PixelBuffer(posterLeft);
+
+  const posterRight = document.createElement('canvas');
+  posterRight.width = PW; posterRight.height = PH;
+  const pbR = new PixelBuffer(posterRight);
+
+  function bakePosterHalves() {
+    const px0 = OX + 46, px1 = OX + 594;
+    const py0 = OY + 22, py1 = OY + 338;
+    const midX = OX + 320;
+
+    for (let py = py0; py <= py1; py++) {
+      const splitX = midX + crackOffsetAtY(py);
+      const thr = BAYER4[py & 3];
+      for (let px = px0; px <= px1; px++) {
+        const isEdge = (px < px0 + 4 || px > px1 - 4 || py < py0 + 4 || py > py1 - 4);
+        const isGoldRule = (px >= px0 + 9 && px <= px1 - 9 && py >= py0 + 9 && py <= py1 - 9)
+          && (px < px0 + 12 || px > px1 - 12 || py < py0 + 12 || py > py1 - 12);
+        const isInner = (px >= px0 + 15 && px <= px1 - 15 && py >= py0 + 15 && py <= py1 - 15)
+          && (px === px0 + 15 || px === px1 - 15 || py === py0 + 15 || py === py1 - 15);
+
+        let col;
+        if (isEdge) {
+          col = hexToRgb('#241812');
+        } else if (isGoldRule) {
+          col = ((px + py) & 1) ? hexToRgb('#e3b252') : hexToRgb('#c89335');
+        } else if (isInner) {
+          col = hexToRgb('#9c702b');
+        } else {
+          const distCenter = Math.hypot((px - midX) / 280, (py - 202) / 160);
+          const v = clamp(0.18 + distCenter * 0.45 + (hash2(px, py) - 0.5) * 0.14, 0, 0.999);
+          const tval = (thr[px & 3] + 0.5) / 16;
+          if (v < 0.45) col = (v / 0.45) > tval ? hexToRgb('#eee1c6') : hexToRgb('#f6eed9');
+          else col = ((v - 0.45) / 0.55) > tval ? hexToRgb('#d8c49e') : hexToRgb('#eee1c6');
+        }
+
+        if (px < splitX) pbL.set(px, py, col);
+        else pbR.set(px, py, col);
+      }
+      pbL.set(splitX - 1, py, hexToRgb('#1a100d'));
+      pbL.set(splitX - 2, py, hexToRgb('#5a4230'));
+      pbR.set(splitX, py, hexToRgb('#1a100d'));
+      pbR.set(splitX + 1, py, hexToRgb('#5a4230'));
+    }
+    pbL.commit();
+    pbR.commit();
+  }
+  bakePosterHalves();
+
+  function buildBrassShield(emblemType) {
+    const sc = document.createElement('canvas');
+    sc.width = 64; sc.height = 68;
+    const pb = new PixelBuffer(sc);
+
+    for (let py = 4; py < 64; py++) {
+      const halfW = py < 34 ? 26 : Math.round(26 * Math.sqrt(Math.max(0, 1 - Math.pow((py - 34) / 30, 1.8))));
+      for (let px = 32 - halfW; px <= 32 + halfW; px++) {
+        const edge = Math.abs(px - 32) >= halfW - 2 || py < 7 || py > 61;
+        const innerRim = Math.abs(px - 32) >= halfW - 5 && Math.abs(px - 32) < halfW - 2 || (py >= 7 && py < 10);
+        const thr = (BAYER4[py & 3][px & 3] + 0.5) / 16;
+
+        if (edge) {
+          pb.set(px, py, hexToRgb('#24150c'));
+        } else if (innerRim) {
+          pb.set(px, py, ((px + py) & 1) ? hexToRgb('#fae090') : hexToRgb('#d49e40'));
+        } else {
+          const shade = clamp(0.65 - (px - 32) / 56 - (py - 34) / 72, 0, 0.999);
+          const col = shade > 0.55
+            ? (((shade - 0.55) / 0.45) > thr ? hexToRgb('#f5d178') : hexToRgb('#d49c3d'))
+            : ((shade / 0.55) > thr ? hexToRgb('#d49c3d') : hexToRgb('#8a5e1e'));
+          pb.set(px, py, col);
+        }
+      }
+    }
+    pb.ditherEllipse(32, 31, 14, 14, '#362216', '#24160e', '#170d08', 0.2, 0.2, '#734f1a');
+
+    const gold = '#fae29c';
+    const crimson = '#d94d44';
+    if (emblemType === 0) {
+      pb.rect(28, 22, 8, 2, gold);
+      pb.ditherEllipse(32, 31, 6, 7, '#fff4cf', '#f0b858', '#c77a2c');
+      pb.rect(28, 39, 8, 2, gold);
+    } else if (emblemType === 1) {
+      pb.ditherEllipse(32, 26, 6, 6, '#f6d178', '#c99335', '#785016');
+      pb.rect(31, 25, 2, 2, '#24160e');
+      pb.rect(31, 32, 2, 10, gold);
+      pb.rect(33, 37, 4, 2, gold);
+      pb.rect(33, 40, 3, 2, gold);
+    } else if (emblemType === 2) {
+      pb.rect(31, 21, 2, 19, gold);
+      pb.rect(23, 23, 18, 2, gold);
+      pb.rect(27, 40, 10, 2, gold);
+      pb.rect(23, 25, 1, 7, gold); pb.rect(20, 32, 7, 2, crimson);
+      pb.rect(40, 25, 1, 7, gold); pb.rect(37, 32, 7, 2, crimson);
+    } else {
+      pb.ditherEllipse(28, 31, 5, 5, '#ffe8a8', '#e6b252', '#9c6c22');
+      pb.ditherEllipse(28, 31, 2, 2, '#24160e', '#24160e', '#24160e');
+      pb.ditherEllipse(36, 31, 5, 5, '#ffe8a8', '#e6b252', '#9c6c22');
+      pb.ditherEllipse(36, 31, 2, 2, '#24160e', '#24160e', '#24160e');
+    }
+    pb.commit();
+    return sc;
+  }
+
+  const shields = [0, 1, 2, 3].map(buildBrassShield);
+
+  const CRACK_DUST = [];
+  for (let i = 0; i < 42; i++) {
+    const ang = hash2(i, 7) * Math.PI * 2;
+    const spd = 25 + hash2(i, 23) * 110;
+    CRACK_DUST.push({
+      x: 360 + (hash2(i, 39) - 0.5) * 32,
+      y: 80 + hash2(i, 53) * 260,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd * 0.65 - 15,
+      size: hash2(i, 71) > 0.6 ? 3 : 2,
+      col: hash2(i, 89) > 0.4 ? '#efe2c6' : '#c94c42',
+      life: 0.55 + hash2(i, 109) * 0.65
+    });
+  }
+
+  // =========================================================================
+  // 4. DYNAMIC PIXEL COMPOSITOR (SPLIT POSTER, SHIELDS, CRACK & DEBRIS)
+  // =========================================================================
+  const midCanvas = document.getElementById('pixelMid');
+  const mctx = midCanvas.getContext('2d');
+  mctx.imageSmoothingEnabled = false;
+
+  function renderMidground(t) {
+    mctx.clearRect(0, 0, PW, PH);
+
+    const crackP = smoothstep(15.12, 15.32, t);
+    const sep = crackP * 9;
+    const tiltRad = (crackP * 1.4 * Math.PI) / 180;
+
+    mctx.fillStyle = '#0c0808';
+    mctx.fillRect(OX + 52, OY + 28, 538, 316);
+
+    mctx.save();
+    mctx.translate(OX + 180, OY + 180);
+    mctx.rotate(-tiltRad);
+    mctx.drawImage(posterLeft, -(OX + 180) - sep, -(OY + 180));
+    mctx.restore();
+
+    mctx.save();
+    mctx.translate(OX + 460, OY + 180);
+    mctx.rotate(tiltRad);
+    mctx.drawImage(posterRight, -(OX + 460) + sep, -(OY + 180));
+    mctx.restore();
+
+    const liftP = easeInOutCubic(clamp((t - 9.4) / 0.9, 0, 1));
+    const dimAfterSlam = 1 - 0.32 * crackP;
+    const shieldScale = lerp(1.0, 0.80, liftP);
+    const shieldY = lerp(84, 52, liftP);
+    const xs = [180, 300, 420, 540];
+
+    mctx.save();
+    mctx.globalAlpha = dimAfterSlam;
+    for (let i = 0; i < 4; i++) {
+      const sx = lerp(xs[i], 360 + (xs[i] - 360) * 0.82, liftP);
+      const w = 64 * shieldScale;
+      const h = 68 * shieldScale;
+      mctx.drawImage(shields[i], Math.round(sx - w / 2), Math.round(shieldY - h / 2), Math.round(w), Math.round(h));
+    }
+    mctx.restore();
+
+    if (t >= 15.15 && t < 16.4) {
+      const dt = t - 15.15;
+      for (const d of CRACK_DUST) {
+        if (dt > d.life) continue;
+        const u = dt / d.life;
+        const px = d.x + d.vx * dt * (1 - 0.4 * u);
+        const py = d.y + d.vy * dt + 45 * dt * dt;
+        mctx.globalAlpha = 1 - u;
+        mctx.fillStyle = d.col;
+        mctx.fillRect(Math.round(px), Math.round(py), d.size, d.size);
+      }
+      mctx.globalAlpha = 1;
+    }
+  }
+
+  // =========================================================================
+  // 5. SOFT AMBIENT LIGHTING (WARM CELEBRATORY -> DARK STARK -> CRIMSON IMPACT)
+  // =========================================================================
+  const lightCanvas = document.getElementById('ambientLight');
+  const lctx = lightCanvas.getContext('2d');
+
+  const DUST = [];
+  for (let i = 0; i < 55; i++) {
+    DUST.push({
+      x: hash2(i, 11) * 1920,
+      y: hash2(i, 29) * 1080,
+      r: 1.4 + hash2(i, 47) * 2.2,
+      vx: (hash2(i, 67) - 0.5) * 10,
+      vy: -4 - hash2(i, 89) * 8,
+      phase: hash2(i, 107) * Math.PI * 2,
+      alpha: 0.14 + hash2(i, 131) * 0.22
+    });
+  }
+
+  function renderAmbientLight(t, camX, camY) {
+    const W = 1920, H = 1080;
+    lctx.clearRect(0, 0, W, H);
+
+    const moody = smoothstep(2.5, 5.2, t);
+    const vigInner = lerp(H * 0.42, H * 0.22, moody);
+    const vigEdgeAlpha = lerp(0.42, 0.78, moody);
+    const vig = lctx.createRadialGradient(W * 0.5, H * 0.48, vigInner, W * 0.5, H * 0.5, W * 0.70);
+    vig.addColorStop(0, 'rgba(12, 8, 8, 0)');
+    vig.addColorStop(0.65, `rgba(12, 8, 8, ${(0.18 + moody * 0.18).toFixed(3)})`);
+    vig.addColorStop(1, `rgba(8, 5, 5, ${vigEdgeAlpha.toFixed(3)})`);
+    lctx.fillStyle = vig;
+    lctx.fillRect(0, 0, W, H);
+
+    lctx.save();
+    lctx.globalCompositeOperation = 'screen';
+
+    const goldStr = 1 - 0.6 * smoothstep(9.5, 11.0, t);
+    const gGold = lctx.createRadialGradient(960 + camX, 340 + camY, 30, 960 + camX, 340 + camY, 720);
+    gGold.addColorStop(0, `rgba(255, 218, 128, ${(0.24 * goldStr).toFixed(3)})`);
+    gGold.addColorStop(0.55, `rgba(227, 178, 82, ${(0.08 * goldStr).toFixed(3)})`);
+    gGold.addColorStop(1, 'rgba(227, 178, 82, 0)');
+    lctx.fillStyle = gGold;
+    lctx.fillRect(0, 0, W, H);
+
+    const slamGlow = smoothstep(15.15, 15.45, t) * (1 - smoothstep(18.6, 19.4, t));
+    if (slamGlow > 0.01) {
+      const gSlam = lctx.createRadialGradient(960 + camX, 780 + camY, 30, 960 + camX, 780 + camY, 620);
+      gSlam.addColorStop(0, `rgba(235, 79, 68, ${(0.22 * slamGlow).toFixed(3)})`);
+      gSlam.addColorStop(0.55, `rgba(196, 62, 53, ${(0.08 * slamGlow).toFixed(3)})`);
+      gSlam.addColorStop(1, 'rgba(196, 62, 53, 0)');
+      lctx.fillStyle = gSlam;
+      lctx.fillRect(0, 0, W, H);
+    }
+
+    for (const m of DUST) {
+      const mx = ((m.x + t * m.vx + camX * 0.5) % W + W) % W;
+      const my = ((m.y + t * m.vy + camY * 0.5) % H + H) % H;
+      const shimmer = 0.65 + 0.35 * Math.sin(t * 2.2 + m.phase);
+      const rad = m.r * 2.6;
+      const dg = lctx.createRadialGradient(mx, my, 0, mx, my, rad * 2);
+      dg.addColorStop(0, `rgba(255, 230, 170, ${(m.alpha * shimmer).toFixed(3)})`);
+      dg.addColorStop(1, 'rgba(255, 230, 170, 0)');
+      lctx.fillStyle = dg;
+      lctx.beginPath();
+      lctx.arc(mx, my, rad * 2, 0, Math.PI * 2);
+      lctx.fill();
+    }
+
+    lctx.restore();
+  }
+
+  // =========================================================================
+  // 6. SMOOTH CAMERA MOTION + HEAVY DAMPED LETTERPRESS RECOIL
+  // =========================================================================
+  const bgLayer = document.getElementById('bgLayer');
+  const midLayer = document.getElementById('midLayer');
+  const fgLayer = document.getElementById('fgLayer');
+  const uiLayer = document.getElementById('uiLayer');
+
+  const shieldsUiGroup = document.getElementById('shieldsUiGroup');
+  const employedRibbon = document.getElementById('employedRibbon');
+  const equationStage = document.getElementById('equationStage');
+  const eqLeft = document.getElementById('eqLeft');
+  const eqRight = document.getElementById('eqRight');
+  const eqOp = document.getElementById('eqOp');
+  const eqSlash = document.getElementById('eqSlash');
+  const slamWrap = document.getElementById('slamWrap');
+  const exitFade = document.getElementById('exitFade');
+
+  function getCameraState(t) {
+    let zoom = 1.0 + 0.03 * smoothstep(0.0, 2.5, t);
+    let panX = 16 * Math.sin(t * 0.45) * 0.35;
+    let panY = 10 * smoothstep(0.0, 2.5, t);
+
+    if (t >= 2.5 && t < 9.6) {
+      zoom = lerp(1.03, 1.055, smoothstep(2.5, 6.2, t)) - 0.015 * smoothstep(6.2, 9.6, t);
+      panY = lerp(10, 0, smoothstep(2.5, 6.2, t));
+    } else if (t >= 9.6 && t < 15.15) {
+      const p = smoothstep(9.6, 15.15, t);
+      zoom = lerp(1.04, 1.095, p);
+      panY = -12 * p;
+    } else if (t >= 15.15) {
+      const p = easeInOutCubic((t - 15.15) / 1.2);
+      zoom = lerp(1.095, 1.045, p);
+      panY = lerp(-12, 0, p);
+    }
+
+    let shakeX = 0, shakeY = 0, rot = 0;
+    if (t >= 15.15 && t < 15.85) {
+      const dt = t - 15.15;
+      const decay = Math.exp(-dt * 8.5);
+      shakeX = Math.sin(dt * 72) * 14 * decay;
+      shakeY = Math.cos(dt * 58) * 19 * decay;
+      rot = Math.sin(dt * 44) * 0.85 * decay;
+    }
+
+    return { zoom, x: panX + shakeX, y: panY + shakeY, rot };
+  }
+
+  function updateScene(t) {
+    const cam = getCameraState(t);
+
+    bgLayer.style.transform = `translate3d(${(cam.x * 0.4).toFixed(2)}px, ${(cam.y * 0.4).toFixed(2)}px, 0) scale(${(1 + (cam.zoom - 1) * 0.5).toFixed(5)}) rotate(${(cam.rot * 0.4).toFixed(3)}deg)`;
+    midLayer.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.zoom.toFixed(5)}) rotate(${cam.rot.toFixed(3)}deg)`;
+    uiLayer.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.zoom.toFixed(5)}) rotate(${cam.rot.toFixed(3)}deg)`;
+    fgLayer.style.transform = `translate3d(${(cam.x * 1.35).toFixed(2)}px, ${(cam.y * 1.35).toFixed(2)}px, 0) scale(${(1 + (cam.zoom - 1) * 1.3).toFixed(5)}) rotate(${(cam.rot * 1.2).toFixed(3)}deg)`;
+
+    renderMidground(t);
+    renderAmbientLight(t, cam.x, cam.y);
+
+    const liftP = easeInOutCubic(clamp((t - 9.4) / 0.9, 0, 1));
+    const crackP = smoothstep(15.12, 15.32, t);
+    const sGroupScale = lerp(1.0, 0.80, liftP);
+    const sGroupY = lerp(0, -96, liftP);
+    shieldsUiGroup.style.transform = `translate3d(0, ${sGroupY.toFixed(2)}px, 0) scale(${sGroupScale.toFixed(4)})`;
+    shieldsUiGroup.style.opacity = (1 - 0.35 * crackP) * (1 - smoothstep(18.6, 19.4, t));
+
+    const empVis = smoothstep(6.2, 6.6, t) * (1 - smoothstep(18.6, 19.4, t));
+    employedRibbon.style.opacity = empVis;
+
+    const eqVis = smoothstep(9.7, 10.15, t) * (1 - smoothstep(18.6, 19.4, t));
+    equationStage.style.opacity = eqVis;
+    const slashP = smoothstep(15.15, 15.38, t);
+    eqSlash.style.transform = `rotate(-64deg) scaleX(${slashP})`;
+    eqOp.style.color = slashP > 0.3 ? '#eb4f44' : '#f5ce74';
+    eqLeft.style.transform = `translateX(${(-12 * crackP).toFixed(1)}px) rotate(${(-1.2 * crackP).toFixed(2)}deg)`;
+    eqRight.style.transform = `translateX(${(12 * crackP).toFixed(1)}px) rotate(${(1.2 * crackP).toFixed(2)}deg)`;
+
+    const slamVis = smoothstep(15.12, 15.26, t) * (1 - smoothstep(18.6, 19.4, t));
+    const slamP = clamp((t - 15.12) / 0.36, 0, 1);
+    const slamScale = t < 15.65 ? lerp(1.55, 1.0, easeOutBack(slamP)) : 1.0;
+    slamWrap.style.opacity = slamVis;
+    slamWrap.style.transform = `translate(-50%, -50%) scale(${slamScale.toFixed(4)})`;
+
+    exitFade.style.opacity = smoothstep(18.6, 19.5, t);
+  }
+
+  // =========================================================================
+  // 7. DETERMINISTIC ENGINE + INTERACTIVE SCRUBBER
+  // =========================================================================
+  let currentTime = 0;
+  let isPlaying = true;
+  let playbackRate = 1.0;
+  let lastRafTs = null;
+
+  const scrubber = document.getElementById('scrubber');
+  const timeReadout = document.getElementById('timeReadout');
+  const beatLabel = document.getElementById('beatLabel');
+  const narrationLine = document.getElementById('narrationLine');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnClean = document.getElementById('btnClean');
+  const beatTicksContainer = document.getElementById('beatTicks');
+
+  const tickEls = SCENE_TIMELINE.map((b) => {
+    const el = document.createElement('div');
+    el.className = 'beat-tick';
+    el.style.left = `${(b.t / DURATION) * 100}%`;
+    el.textContent = b.id;
+    el.title = `${b.label} (${b.t.toFixed(1)}s)`;
+    el.addEventListener('click', () => setTime(b.t + 0.02));
+    beatTicksContainer.appendChild(el);
+    return { meta: b, el };
+  });
+
+  function renderFrame(tSec) {
+    const t = clamp(tSec, 0, DURATION);
+    updateScene(t);
+
+    scrubber.value = t.toFixed(2);
+    const pct = (t / DURATION) * 100;
+    scrubber.style.background = `linear-gradient(90deg, #e3b252 0%, #c43e35 ${pct}%, #3c2a2a ${pct}%, #3c2a2a 100%)`;
+    timeReadout.textContent = `${t.toFixed(2).padStart(5, '0')}s / ${DURATION.toFixed(2)}s`;
+
+    let activeBeat = SCENE_TIMELINE[0];
+    for (let i = 0; i < SCENE_TIMELINE.length; i++) {
+      if (t >= SCENE_TIMELINE[i].t) activeBeat = SCENE_TIMELINE[i];
+    }
+    beatLabel.textContent = activeBeat.label;
+    narrationLine.innerHTML = `<strong>VOICEOVER:</strong> ${activeBeat.vo}`;
+    for (const item of tickEls) {
+      item.el.classList.toggle('current', item.meta.id === activeBeat.id);
+    }
+  }
+
+  function setTime(tSec) {
+    currentTime = clamp(Number(tSec) || 0, 0, DURATION);
+    renderFrame(currentTime);
+  }
+  window.setTime = setTime;
+
+  function setPlaying(play) {
+    isPlaying = !!play;
+    btnPlayPause.textContent = isPlaying ? 'PAUSE' : 'PLAY';
+    btnPlayPause.classList.toggle('active', isPlaying);
+    if (isPlaying) lastRafTs = performance.now();
+  }
+
+  btnPlayPause.addEventListener('click', () => {
+    if (!isPlaying && currentTime >= DURATION - 0.02) setTime(0);
+    setPlaying(!isPlaying);
+  });
+
+  btnRestart.addEventListener('click', () => {
+    setTime(0);
+    setPlaying(true);
+  });
+
+  const speeds = [1.0, 1.5, 0.5];
+  let speedIdx = 0;
+  btnSpeed.addEventListener('click', () => {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    playbackRate = speeds[speedIdx];
+    btnSpeed.textContent = `${playbackRate.toFixed(1)}×`;
+  });
+
+  document.querySelectorAll('.zone-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setTime(parseFloat(btn.dataset.t)));
+  });
+
+  btnClean.addEventListener('click', () => {
+    document.body.classList.toggle('clean-mode');
+    fitStage();
+  });
+
+  scrubber.addEventListener('input', (e) => {
+    setPlaying(false);
+    setTime(parseFloat(e.target.value));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      btnPlayPause.click();
+    } else if (e.code === 'ArrowRight') {
+      setPlaying(false);
+      setTime(currentTime + 0.25);
+    } else if (e.code === 'ArrowLeft') {
+      setPlaying(false);
+      setTime(currentTime - 0.25);
+    } else if (e.key === 'h' || e.key === 'H') {
+      document.body.classList.toggle('clean-mode');
+      fitStage();
+    }
+  });
+
+  const stageShell = document.getElementById('stageShell');
+  const stageInner = document.getElementById('stageInner');
+  function fitStage() {
+    const rect = stageShell.getBoundingClientRect();
+    const scale = Math.min(rect.width / 1920, rect.height / 1080);
+    stageInner.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  new ResizeObserver(fitStage).observe(stageShell);
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('clean') === '1') {
+    document.body.classList.add('clean-mode');
+    fitStage();
+  }
+  if (params.get('paused') === '1') setPlaying(false);
+
+  function loop(ts) {
+    if (lastRafTs === null) lastRafTs = ts;
+    const dt = Math.min(0.1, (ts - lastRafTs) / 1000);
+    lastRafTs = ts;
+    if (isPlaying) {
+      currentTime += dt * playbackRate;
+      if (currentTime >= DURATION) {
+        currentTime = DURATION;
+        setPlaying(false);
+      }
+      renderFrame(currentTime);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  renderFrame(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

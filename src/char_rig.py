@@ -263,19 +263,22 @@ def draw_side_head(c: PixelCanvas, cx, cy, mouth=0, blink=False):
     c.px(cx - 1, cy, CP['sk_m'])
     c.px(cx, cy + 1, CP['sk_m'])
 
-    # Brow & crisp dark eye
+    # Side-profile hair & mustache synced cleanly to `refface.png` golden-honey & espresso palette!
+    # Brow & crisp dark eye with subtle white sclera glint!
     c.rect(cx + 2, cy - 4, cx + 6, cy - 3, CP['hr_dd'])
     if blink:
         c.rect(cx + 3, cy - 2, cx + 6, cy - 1, CP['sk_dd'])
     else:
         c.rect(cx + 3, cy - 2, cx + 5, cy, CP['eye'])
+        c.px(cx + 5, cy - 1, hex_rgb('#f6f2ea'))  # crisp white sclera glint matching refface.png!
         c.px(cx + 4, cy - 2, hex_rgb('#3a2418'))
 
-    # Projecting thick drooping handlebar mustache (clean peach chin visible beneath!)
-    c.fill_poly([(cx + 1, cy + 2), (cx + 7, cy + 2), (cx + 8, cy + 4), (cx + 5, cy + 4), (cx + 1, cy + 3)], CP['mu_d'])
-    c.line(cx + 1, cy + 3, cx + 6, cy + 4, CP['mu_dd'])
+    # Projecting thick curled-tip handlebar mustache (clean peach chin visible beneath!)
+    c.fill_poly([(cx + 1, cy + 2), (cx + 7, cy + 2), (cx + 9, cy + 3), (cx + 8, cy + 4), (cx + 5, cy + 4), (cx + 1, cy + 3)], CP['mu_d'])
+    c.line(cx + 1, cy + 3, cx + 7, cy + 4, CP['mu_dd'])
     c.px(cx + 3, cy + 2, CP['mu_l'])
     c.px(cx + 6, cy + 2, CP['mu_l'])
+    c.px(cx + 9, cy + 2, CP['mu_dd'])  # upward curled waxed mustache tip!
     # Clean warm peach chin below mustache
     c.rect(cx + 2, cy + 4, cx + 5, cy + 6, CP['sk_m'])
     c.rect(cx + 4, cy + 4, cx + 6, cy + 6, CP['sk_l'])
@@ -510,12 +513,17 @@ def _build_seated_layers():
     torso.line(lx(73), ly(200), lx(89), ly(201), CP['st_m'])
     torso.line(lx(72), ly(207), lx(86), ly(209), CP['st_dd'])
 
-    # Crisp clean ivory open-collar shirt reclining with torso
+    # Crisp clean ivory open-collar shirt reclining with torso — open V-notch showing warm neck!
     torso.fill_poly([(lx(86), ly(169)), (lx(96), ly(169)), (lx(95), ly(196)), (lx(89), ly(198)), (lx(86), ly(182))], CP['sh_l'])
     torso.fill_poly([(lx(91), ly(169)), (lx(96), ly(169)), (lx(95), ly(196)), (lx(91), ly(197))], CP['sh_hi'])
     torso.line(lx(86), ly(170), lx(89), ly(197), CP['sh_m'])
+    # Relaxed open collar wings flanking the visible neck!
     torso.fill_poly([(lx(84), ly(168)), (lx(89), ly(170)), (lx(86), ly(174))], CP['sh_hi'])
     torso.fill_poly([(lx(98), ly(168)), (lx(93), ly(170)), (lx(96), ly(174))], CP['sh_hi'])
+    # Subtle open-collar skin V-neck triangle connecting neck smoothly into shirt
+    torso.fill_poly([(lx(88), ly(168)), (lx(94), ly(168)), (lx(91), ly(174))], CP['sk_m'])
+    torso.line(lx(88), ly(168), lx(90), ly(173), CP['sk_d'])
+    torso.line(lx(94), ly(168), lx(92), ly(173), CP['sk_l'])
 
     # Smooth curved velvet lapels
     torso.fill_poly([(lx(83), ly(169)), (lx(87), ly(171)), (lx(90), ly(198)), (lx(82), ly(183))], CP['st_l'])
@@ -527,6 +535,12 @@ def _build_seated_layers():
     torso.fill_poly([(lx(100), ly(181)), (lx(104), ly(180)), (lx(104), ly(183)), (lx(100), ly(183))], CP['sh_l'])
     torso.line(lx(100), ly(183), lx(104), ly(183), CP['sh_d'])
     add_pixel_outline(torso, CP['out'], diagonal=False)
+    # Erase the horizontal outline bar across the top of the open V-neck directly in buffer
+    # (note: PixelCanvas.rect skips alpha=0, so assign buf slice directly!)
+    torso.buf[ly(167):ly(169), lx(88):lx(95)] = 0
+    torso.rect(lx(88), ly(168), lx(94), ly(169), CP['sk_m'])
+    torso.px(lx(88), ly(168), CP['sk_d'])
+    torso.px(lx(93), ly(168), CP['sk_l'])
 
     # ---- Helper: clean velvet arm WITH organic shoulder cap blended seamlessly INTO chest! ----
     def build_arm_layer(shoulder_xy, elbow_xy, wrist_xy, hand_xy, hand_mode, is_right_arm=False):
@@ -599,23 +613,43 @@ def _build_seated_layers():
         hand_mode='open', is_right_arm=True
     )
 
-    # ---- 7. Larger Sculpted Head Variants (clean swap states for talking/blinking/smiling!) ----
-    def make_head(mouth=0, blink=False, brow_up=False):
+    # ---- 7. Ultra-detailed `refface.png` Head Variants (100% locked steady brows!) ----
+    from refface_head import build_refface_heads
+    rf_heads = build_refface_heads()
+    # Raise head 4px so a crisp sculpted neck shows cleanly above the open ivory shirt collar!
+    hx_nat = lx(91) - 10
+    hy_nat = ly(141)
+
+    # Replace dark bottom jaw-line bar on neck with warm neck skin so jaw -> neck flows cleanly!
+    def make_head(expr_key):
         hc = PixelCanvas(SW, SH)
-        draw_front_head(hc, lx(91), ly(157), mouth=mouth, blink=blink, brow_up=brow_up, look_right=True)
-        add_pixel_outline(hc, CP['out'], diagonal=False)
-        hc.rect(lx(86), ly(170), lx(97), ly(173), rgba(0, 0, 0, 0))
+        hc.fill_poly([
+            (lx(87), ly(162)), (lx(95), ly(162)),
+            (lx(95), ly(172)), (lx(87), ly(172))
+        ], CP['sk_m'])
+        hc.rect(lx(87), ly(162), lx(89), ly(172), CP['sk_d'])
+        hc.rect(lx(93), ly(162), lx(95), ly(172), CP['sk_l'])
+        hc.rect(lx(88), ly(165), lx(94), ly(166), CP['sk_d'])
+        hc.line(lx(86), ly(164), lx(86), ly(170), CP['out'])
+        hc.line(lx(95), ly(164), lx(95), ly(170), CP['out'])
+        hc.alpha_composite(rf_heads['native'][expr_key], hx_nat, hy_nat)
+        # Clear any dark outline bar across center of neck row (y=165..167, x=88..94)
+        for yy in range(ly(164), ly(168)):
+            for xx in range(lx(88), lx(94)):
+                col = hc.get(xx, yy)
+                if col[3] > 0 and max(col[0], col[1], col[2]) < 55:
+                    hc.px(xx, yy, CP['sk_d'] if yy <= ly(165) else CP['sk_m'])
         return hc
 
     heads = {
-        'head_idle':  make_head(0, False, False),
-        'head_smile': make_head(1, False, False),
-        'head_blink': make_head(0, True, False),
-        'head_talk1': make_head(2, False, False),
-        'head_talk2': make_head(3, False, False),  # locked calm brows — zero eyelid/brow strobing!
+        'head_idle':  make_head('idle'),
+        'head_smile': make_head('smile'),
+        'head_blink': make_head('blink'),
+        'head_talk1': make_head('talk1'),
+        'head_talk2': make_head('talk2'),
     }
 
-    # Composite final relaxed seated pose (head tucked behind shirt collar, locked thigh + shin + seamless arms!)
+    # Composite final relaxed seated pose (head tucked cleanly behind shirt collar!)
     sitting_full = PixelCanvas(SW, SH)
     sitting_full.alpha_composite(leg_back)
     sitting_full.alpha_composite(heads['head_idle'])
@@ -640,6 +674,7 @@ def _build_seated_layers():
         'arm_rest': arm_rest,
         'arm_rest_talk': arm_rest_talk,
         'sitting_full': sitting_full,
+        'heads_hd': rf_heads['hd'],
         **heads,
     }
 
@@ -788,8 +823,15 @@ def draw_standing_front():
     c.fill_poly([(cx + 4, 29), (cx + 7, 29), (cx + 8, 42), (cx + 1, 55)], CP['st_ll'])
     c.line(cx + 5, 30, cx + 6, 43, CP['st_hi'])
 
-    # Bigger handsome head!
-    draw_front_head(c, cx, 18, mouth=0, blink=False, look_right=False)
+    # Open-collar skin V-neck notch + sculpted neck showing naturally under `refface.png` head!
+    c.fill_poly([(cx - 3, 25), (cx + 3, 25), (cx + 3, 31), (cx - 3, 31)], CP['sk_m'])
+    c.rect(cx - 3, 25, cx - 1, 31, CP['sk_d'])
+    c.rect(cx + 1, 25, cx + 3, 31, CP['sk_l'])
+    c.fill_poly([(cx - 3, 29), (cx + 3, 29), (cx, 34)], CP['sk_m'])
+    # Detailed `refface.png` head seated cleanly above visible neck!
+    from refface_head import build_refface_heads
+    rf_nat = build_refface_heads()['native']['idle']
+    c.alpha_composite(rf_nat, cx - 10, 1)
     add_pixel_outline(c, CP['out'], diagonal=False)
     return c
 
@@ -864,8 +906,14 @@ def draw_sit_transition_frame(step_idx, seated_final):
                  [9.0, 7.8, 6.4], CP['st_d'], CP['st_l'], CP['st_hi'])
     _draw_sculpted_hand(c, lx(129), ly(188), mode='draped', right_side=True)
 
-    # Bigger sculpted head (subtle blink during cushion settle!)
-    draw_front_head(c, lx(sx + 1), ly(sy - 12), mouth=0, blink=(step_idx == 4), look_right=True)
+    # Visible sculpted neck connecting cleanly into open collar
+    c.fill_poly([(lx(sx - 2), ly(sy - 5)), (lx(sx + 4), ly(sy - 5)),
+                 (lx(sx + 4), ly(sy + 1)), (lx(sx - 2), ly(sy + 1))], CP['sk_m'])
+    c.rect(lx(sx - 2), ly(sy - 5), lx(sx), ly(sy + 1), CP['sk_d'])
+    # Detailed `refface.png` head raised cleanly above visible neck (blink softly on frame 4!)
+    from refface_head import build_refface_heads
+    rf_nat = build_refface_heads()['native']['blink' if step_idx == 4 else 'idle']
+    c.alpha_composite(rf_nat, lx(sx + 1) - 10, ly(sy - 29))
     add_pixel_outline(c, CP['out'], diagonal=False)
     return c
 

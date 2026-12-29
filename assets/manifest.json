@@ -37,8 +37,8 @@
     "aspect_ratio": "16:9"
   },
   "camera_avatar_crop": {
-    "x": 6,
-    "y": 116,
+    "x": 2,
+    "y": 112,
     "width": 240,
     "height": 135,
     "aspect_ratio": "16:9",
