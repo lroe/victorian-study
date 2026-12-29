@@ -421,29 +421,29 @@ def draw_crt_tv(c: PixelCanvas, screen_on=False):
     c.rect(px0, py0, px1, py1, PAL['tv_wd'])
     c.rect_outline(px0, py0, px1, py1, PAL['wal_dd'])
 
-    # Brushed pewter dial plate (y: 38..108)
-    c.ramp_rect(px0 + 2, py0 + 2, px1 - 2, 108, [bz_l, bz_m, bz_d], vertical=False)
-    c.rect_outline(px0 + 2, py0 + 2, px1 - 2, 108, bz_dd)
-    c.rect(px0 + 3, py0 + 3, px1 - 3, py0 + 4, bz_hi)
-    for sx_s, sy_s in ((px0 + 3, py0 + 4), (px1 - 4, py0 + 4), (px0 + 3, 105), (px1 - 4, 105)):
-        c.px(sx_s, sy_s, bz_dd)
-
-    _draw_knurled_dial(c, 461, 56, 5.2, -0.7)
-    _draw_knurled_dial(c, 461, 78, 5.0, 0.9)
-
-    for kx in (456, 466):
-        c.fill_ellipse(kx, 96, 2.5, 2.5, bz_dd)
-        c.fill_ellipse(kx, 96, 1.9, 1.9, bz_hi)
-        c.px(kx, 95, PAL['bz_spec'])
-
-    # Lower slim perforated acoustic speaker grille (y: 112..163)
-    c.rect(px0 + 2, 112, px1 - 2, 163, PAL['tv_wd'])
-    c.rect_outline(px0 + 2, 112, px1 - 2, 163, PAL['ink'])
-    for gy in range(115, 161, 2):
+    # Upper perforated acoustic speaker grille (speaker above, y: 38..92)
+    c.rect(px0 + 2, 38, px1 - 2, 92, PAL['tv_wd'])
+    c.rect_outline(px0 + 2, 38, px1 - 2, 92, PAL['ink'])
+    for gy in range(41, 90, 2):
         for gx in range(453, 470, 2):
             c.px(gx, gy, PAL['ink'])
             c.px(gx + 1, gy, PAL['tv_wl'] if (gx + gy) % 4 == 0 else PAL['tv_wm'])
             c.px(gx, gy + 1, PAL['tv_wd'])
+
+    # Lower brushed pewter dial plate with knurled knobs & push buttons (y: 96..163)
+    c.ramp_rect(px0 + 2, 96, px1 - 2, 163, [bz_l, bz_m, bz_d], vertical=False)
+    c.rect_outline(px0 + 2, 96, px1 - 2, 163, bz_dd)
+    c.rect(px0 + 3, 97, px1 - 3, 98, bz_hi)
+    for sx_s, sy_s in ((px0 + 3, 99), (px1 - 4, 99), (px0 + 3, 160), (px1 - 4, 160)):
+        c.px(sx_s, sy_s, bz_dd)
+
+    _draw_knurled_dial(c, 461, 113, 5.2, -0.7)
+    _draw_knurled_dial(c, 461, 134, 5.0, 0.9)
+
+    for kx in (456, 466):
+        c.fill_ellipse(kx, 151, 2.5, 2.5, bz_dd)
+        c.fill_ellipse(kx, 151, 1.9, 1.9, bz_hi)
+        c.px(kx, 150, PAL['bz_spec'])
 
     # Tiny antique brass power badge
     c.rect(457, 165, 465, 168, PAL['brass_m'])

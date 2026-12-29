@@ -25,7 +25,7 @@ from room_right import (
 )
 from room_left import draw_chandelier, draw_armchair
 from char_rig import build_sprite_sheets
-from tv_fullscreen import draw_tv_fullscreen_frame, draw_tv_fullscreen_glass_bg, TV_FS_SCREEN, TV_FS_LED
+from tv_fullscreen import draw_tv_fullscreen_frame, draw_tv_fullscreen_glass_bg, TV_FS_SCREEN
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(ROOT, 'assets')
@@ -231,7 +231,7 @@ def generate_html(layers_b64, manifest, ref_b64):
       <div class="ctrl-group">
         <span style="color:var(--muted); font-size:11px;">CAM:</span>
         <button id="cam-main" class="cam-btn active" title="Full room (Key: 1)">1 Main Room</button>
-        <button id="cam-tv" class="cam-btn" title="Fullscreen silver TV frame (Key: 2)">2 TV Focus</button>
+        <button id="cam-tv" class="cam-btn" title="Slow camera push-in to fullscreen silver CRT (Key: 2)">2 TV Fullscreen</button>
         <button id="cam-avatar" class="cam-btn" title="Close-up on avatar &amp; fireplace (Key: 3)">3 Avatar + Fire</button>
       </div>
       <div class="ctrl-group">
@@ -348,7 +348,7 @@ def generate_html(layers_b64, manifest, ref_b64):
       <div class="asset-card">
         <div class="card-cap">Fullscreen Silver CRT Bezel Frame</div>
         <div class="checker"><img id="ast-tv-fs" style="width:100%;" alt="TV Fullscreen Frame" /></div>
-        <div class="asset-meta"><span>480 &times; 270 px</span><span>Inner 16:9: 384&times;216</span></div>
+        <div class="asset-meta"><span>480 &times; 270 px</span><span>Port of fullscreen.html bezel &bull; 440&times;242 cavity</span></div>
         <button data-dl="tv_frame_fullscreen">Download tv_frame_fullscreen.png</button>
       </div>
       <div class="asset-card">
@@ -423,7 +423,6 @@ const state = {{
   showChar: true, showFire: true, showGlow: true,
   showLamp: true, showGrid: false, retroStep: true, fireIntensity: 1.0,
   tvMode: 0, zoom: 'fit', showBubble: true,
-  camera: 'main', // 'main' | 'tv' | 'avatar'
 }};
 
 // ---- DISNEY-PRINCIPLE LAYERED PUPPET ANIMATION STATE MACHINE ----
@@ -945,51 +944,127 @@ function drawTvOverlay() {{
   ctx.fillStyle = '#ff5b2e'; ctx.fillRect(454, 166, 2, 2);
 }}
 
-function renderTvFullscreenCamera() {{
+function renderTvFullscreenTo(g) {{
   const fs = MANIFEST.tv_fullscreen_screen;
-  // 1. Unlit convex sage glass OR active live TV picture (exact crisp 2x pixels!)
+  // Unlit convex CRT glass OR active live TV picture inside the curved cavity
   if (state.tvMode === 0) {{
-    ctx.drawImage(images.tv_fullscreen_glass, 0, 0);
+    g.drawImage(images.tv_fullscreen_glass, 0, 0);
   }} else {{
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(tvBuf, 0, 0, TV_W, TV_H, fs.x, fs.y, fs.width, fs.height);
-    drawTvGlassGlare(fs.x, fs.y, fs.width, fs.height, 14);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(tvBuf, 0, 0, TV_W, TV_H, fs.x, fs.y, fs.width, fs.height);
   }}
-  // 2. Illustrated walnut + antique brushed-silver CRT bezel on top
-  ctx.drawImage(images.tv_frame_fullscreen, 0, 0);
-  // 3. Glowing power LED + soft halo on the bottom bezel when the set is on
-  if (state.tvMode > 0) {{
-    const led = MANIFEST.tv_fullscreen_led;
-    const g = ctx.createRadialGradient(led.x, led.y, 0.5, led.x, led.y, 11);
-    g.addColorStop(0, 'rgba(255, 120, 48, 0.85)');
-    g.addColorStop(0.35, 'rgba(255, 84, 36, 0.42)');
-    g.addColorStop(1, 'rgba(255, 70, 30, 0)');
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = g;
-    ctx.fillRect(led.x - 12, led.y - 12, 24, 24);
-    ctx.restore();
-    ctx.fillStyle = '#ff7a3c';
-    ctx.fillRect(led.x - 1, led.y - 1, 3, 3);
-    ctx.fillStyle = '#ffe0b0';
-    ctx.fillRect(led.x, led.y, 1, 1);
+  // Ported fullscreen.html brushed-silver bezel (cavity is transparent + baked glass glare)
+  g.drawImage(images.tv_frame_fullscreen, 0, 0);
+  g.imageSmoothingEnabled = false;
+}}
+
+// ---- CAMERA RIG: full room / avatar+fire crop / fullscreen TV with slow push-in ----
+const tvFullBuf = document.createElement('canvas');
+tvFullBuf.width = W; tvFullBuf.height = H;
+const tvfctx = tvFullBuf.getContext('2d', {{ alpha: false }});
+tvfctx.imageSmoothingEnabled = false;
+
+const CAM_AVATAR = () => {{
+  const c = MANIFEST.camera_avatar_crop;
+  return {{ x: c.x, y: c.y, w: c.width, h: c.height }};
+}};
+const CAM_TV = () => {{
+  // The TV screen's rect in ROOM coordinates — the camera pushes right into the CRT glass
+  const t = MANIFEST.tv_screen;
+  return {{ x: t.x, y: t.y, w: t.width, h: t.height }};
+}};
+const CAM_MAIN = () => ({{ x: 0, y: 0, w: W, h: H }});
+
+const cam = {{
+  mode: 'main',                               // target / highlighted mode
+  view: {{ x: 0, y: 0, w: W, h: H }},         // current room crop
+  tvBlend: 0,                                 // 0..1 fullscreen TV composite weight
+  busy: false,
+  t: 0, dur: 1,
+  from: null, to: null, tvFrom: 0, tvTo: 0,
+}};
+
+function easeInOutCubic(t) {{ return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }}
+function easeInOutSine(t) {{ return 0.5 - 0.5 * Math.cos(Math.PI * t); }}
+function lerpRect(a, b, t) {{
+  return {{ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t }};
+}}
+// On a push-in to TV the rect zoom finishes at 82% of the timeline, then the bezel settles in
+function camRectSpan() {{ return (cam.tvTo > cam.tvFrom + 0.001) ? 0.82 : 1.0; }}
+function camViewAt(p) {{
+  const span = camRectSpan();
+  return lerpRect(cam.from, cam.to, easeInOutCubic(Math.min(1, p / span)));
+}}
+function camBlendAt(p) {{
+  if (cam.tvTo > cam.tvFrom) {{
+    const s = Math.max(0, (p - 0.82) / 0.18);
+    return cam.tvFrom + (cam.tvTo - cam.tvFrom) * easeInOutSine(s);
   }}
+  if (cam.tvTo < cam.tvFrom) {{
+    const s = Math.min(1, p / 0.24);
+    return cam.tvFrom + (cam.tvTo - cam.tvFrom) * easeInOutSine(s);
+  }}
+  return cam.tvTo;
+}}
+function stepCamera(dt) {{
+  if (!cam.busy) return;
+  cam.t = Math.min(1, cam.t + dt / cam.dur);
+  cam.view = camViewAt(cam.t);
+  cam.tvBlend = camBlendAt(cam.t);
+  if (cam.t >= 1) {{
+    cam.busy = false;
+    cam.view = cam.to;
+    cam.tvBlend = cam.tvTo;
+  }}
+}}
+
+function drawAvatarBubble() {{
+  // Crisp native-resolution speech bubble placed top-right, tail pointing at the avatar
+  if (!(state.showBubble && charAnim.dialogText && charAnim.mode === 'talk')) return;
+  const shown = charAnim.dialogText.slice(0, charAnim.dialogChars);
+  if (!shown) return;
+  ctx.save();
+  ctx.font = 'bold 10px monospace';
+  const words = shown.split(' ');
+  const lines = []; let cur = '';
+  for (const w of words) {{
+    if ((cur + ' ' + w).trim().length <= 24) cur = (cur + ' ' + w).trim();
+    else {{ lines.push(cur); cur = w; }}
+  }}
+  if (cur) lines.push(cur);
+  const tw = Math.max(...lines.map(l => l.length)) * 6 + 2;
+  const bw = Math.min(190, tw + 18);
+  const bh = lines.length * 13 + 11;
+  const bx = W - bw - 14, by = 12;
+  ctx.fillStyle = '#18100c';
+  ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+  ctx.beginPath();
+  ctx.moveTo(bx + 1, by + bh - 26); ctx.lineTo(bx - 12, by + bh - 14); ctx.lineTo(bx + 1, by + bh - 6);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f2e6cf';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.beginPath();
+  ctx.moveTo(bx, by + bh - 24); ctx.lineTo(bx - 8, by + bh - 14); ctx.lineTo(bx, by + bh - 8);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b89f76'; ctx.fillRect(bx, by + bh - 2, bw, 2);
+  ctx.fillStyle = '#1f120b';
+  lines.forEach((ln, i) => ctx.fillText(ln, bx + 9, by + 14 + i * 13));
+  ctx.restore();
 }}
 
 function renderScene() {{
   if (loadedCount < keys.length) return;
   renderTvBuffer();
 
-  // CAMERA MODE 2: Dedicated Illustrated Fullscreen Silver TV Frame!
-  if (state.camera === 'tv') {{
-    renderTvFullscreenCamera();
+  // Fully settled in TV Fullscreen camera: bezel + live CRT fills the whole stage
+  if (cam.mode === 'tv' && !cam.busy && cam.tvBlend > 0.999) {{
+    renderTvFullscreenTo(ctx);
     return;
   }}
 
-  // Render full room scene cleanly onto `ctx` first
+  // ---- 1. Render the full room scene cleanly onto `ctx` ----
   ctx.drawImage(images.room_bg, 0, 0);
   drawTvOverlay();
-
   if (state.showFire) {{
     ctx.drawImage(fireCanvas, fireBox.fire_x0, fireBox.fire_y0);
     for (const s of sparks) {{
@@ -1002,7 +1077,6 @@ function renderScene() {{
     drawGrateBarsOverlay();
   }}
   drawCandleFlames();
-
   ctx.drawImage(images.armchair, 0, 0);
 
   if (state.showChar) {{
@@ -1019,12 +1093,11 @@ function renderScene() {{
       ctx.drawImage(images.char_sit_transition_sheet, charAnim.sitFrame * 100, 0, 100, 124, SX, SY, 100, 124);
     }} else {{
       drawLayeredSeatedPuppet();
-      if (state.camera === 'main') drawSpeechBubble(charAnim.dialogText);
+      if (cam.mode === 'main' && !cam.busy) drawSpeechBubble(charAnim.dialogText);
     }}
   }}
 
   ctx.drawImage(images.curtain_fg, 0, 0);
-
   if (state.showLamp) {{
     if (state.showGlow) drawChandelierGlow();
     ctx.drawImage(images.chandelier, 0, 0);
@@ -1032,55 +1105,33 @@ function renderScene() {{
   if (state.showFire && state.showGlow) {{
     drawFirelightFlicker(0.88 + 0.14 * Math.sin(simTime * 8.1) + 0.08 * Math.sin(simTime * 19.3));
   }}
-
-  // CAMERA MODE 3: Pixel-Crisp 2x Close-Up on Avatar + Crackling Fireplace! (240x135 -> 480x270)
-  if (state.camera === 'avatar') {{
-    const cam = MANIFEST.camera_avatar_crop;
-    rctx.imageSmoothingEnabled = false;
-    rctx.drawImage(stage, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(roomBuf, cam.x, cam.y, cam.width, cam.height, 0, 0, W, H);
-    // Crisp native-resolution speech bubble placed top-right, tail pointing at the avatar!
-    if (state.showBubble && charAnim.dialogText && charAnim.mode === 'talk') {{
-      const shown = charAnim.dialogText.slice(0, charAnim.dialogChars);
-      if (shown) {{
-        ctx.save();
-        ctx.font = 'bold 10px monospace';
-        const words = shown.split(' ');
-        const lines = []; let cur = '';
-        for (const w of words) {{
-          if ((cur + ' ' + w).trim().length <= 24) cur = (cur + ' ' + w).trim();
-          else {{ lines.push(cur); cur = w; }}
-        }}
-        if (cur) lines.push(cur);
-        const tw = Math.max(...lines.map(l => l.length)) * 6 + 2;
-        const bw = Math.min(190, tw + 18);
-        const bh = lines.length * 13 + 11;
-        const bx = W - bw - 14, by = 12;
-        ctx.fillStyle = '#18100c';
-        ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-        // tail on the left side, pointing down-left toward the avatar's head
-        ctx.beginPath();
-        ctx.moveTo(bx + 1, by + bh - 26); ctx.lineTo(bx - 12, by + bh - 14); ctx.lineTo(bx + 1, by + bh - 6);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#f2e6cf';
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.beginPath();
-        ctx.moveTo(bx, by + bh - 24); ctx.lineTo(bx - 8, by + bh - 14); ctx.lineTo(bx, by + bh - 8);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#b89f76'; ctx.fillRect(bx, by + bh - 2, bw, 2);
-        ctx.fillStyle = '#1f120b';
-        lines.forEach((ln, i) => ctx.fillText(ln, bx + 9, by + 14 + i * 13));
-        ctx.restore();
-      }}
-    }}
-    return;
-  }}
-
   if (state.showGrid) {{
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 16) {{ ctx.beginPath(); ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,H); ctx.stroke(); }}
     for (let y = 0; y < H; y += 16) {{ ctx.beginPath(); ctx.moveTo(0,y+0.5); ctx.lineTo(W,y+0.5); ctx.stroke(); }}
+    ctx.restore();
+  }}
+
+  // ---- 2. Apply camera crop (avatar close-up, slow push-in toward the TV, pulls) ----
+  const v = cam.view;
+  const isFull = v.x <= 0.01 && v.y <= 0.01 && v.w >= W - 0.01 && v.h >= H - 0.01;
+  if (!isFull) {{
+    rctx.imageSmoothingEnabled = false;
+    rctx.drawImage(stage, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(roomBuf, v.x, v.y, v.w, v.h, 0, 0, W, H);
+  }}
+
+  // ---- 3. Crisp avatar-mode speech bubble once settled on the avatar ----
+  if (cam.mode === 'avatar' && !cam.busy) drawAvatarBubble();
+
+  // ---- 4. Fullscreen bezel dissolve (TV push-in arrival / departure crossfade) ----
+  if (cam.tvBlend > 0.004) {{
+    renderTvFullscreenTo(tvfctx);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, cam.tvBlend));
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tvFullBuf, 0, 0);
     ctx.restore();
   }}
 }}
@@ -1105,6 +1156,7 @@ function loop(now) {{
   const dt = Math.min(0.08, (now - lastTime) / 1000);
   lastTime = now;
   stepCharacter(dt);
+  stepCamera(dt);
   if (state.retroStep) {{
     accum += dt;
     if (accum >= 1 / 15) {{ stepFire(accum); accum = 0; }}
@@ -1227,17 +1279,35 @@ document.getElementById('cmp-side-btn').onclick = e => {{
   document.getElementById('cmp-side-wrap').style.display = 'grid';
 }};
 
-function setCamera(cam) {{
-  state.camera = cam;
+function setCamera(target) {{
+  if (target === cam.mode && !cam.busy) return;
+  const startView = {{ ...cam.view }};
+  const startBlend = cam.tvBlend;
+  cam.mode = target;
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('cam-' + cam).classList.add('active');
-  // Nice touch: switching to TV Focus auto-powers the set onto the test card if it was off
-  if (cam === 'tv' && state.tvMode === 0) {{
+  document.getElementById('cam-' + target).classList.add('active');
+  // Auto power the set on when pushing into TV Fullscreen if it was off
+  if (target === 'tv' && state.tvMode === 0) {{
     state.tvMode = 3;
     const b = document.getElementById('btn-tv');
     b.textContent = tvLabels[state.tvMode];
     b.classList.add('active');
   }}
+  cam.from = startView;
+  cam.tvFrom = startBlend;
+  if (target === 'tv') {{
+    cam.to = CAM_TV();
+    cam.tvTo = 1;
+    // Slow ceremonial push-in (longer from the wide room, shorter from avatar close-up)
+    cam.dur = startView.w > 400 ? 2.5 : 1.8;
+  }} else {{
+    cam.to = target === 'avatar' ? CAM_AVATAR() : CAM_MAIN();
+    cam.tvTo = 0;
+    if (startBlend > 0.01) cam.dur = 1.8;        // pull back out from the fullscreen TV
+    else cam.dur = target === 'avatar' ? 1.25 : 1.15;
+  }}
+  cam.t = 0;
+  cam.busy = true;
 }}
 document.getElementById('cam-main').onclick = () => setCamera('main');
 document.getElementById('cam-tv').onclick = () => setCamera('tv');
@@ -1350,7 +1420,6 @@ def main():
         },
         'tv_screen': {'x': 252, 'y': 42, 'width': 192, 'height': 108, 'aspect_ratio': '16:9'},
         'tv_fullscreen_screen': TV_FS_SCREEN,
-        'tv_fullscreen_led': TV_FS_LED,
         'camera_avatar_crop': {'x': 6, 'y': 116, 'width': 240, 'height': 135, 'aspect_ratio': '16:9', 'scale': 2},
         'camera_modes': ['main', 'tv', 'avatar'],
         'character_sitting': anchor,

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retro Silver CRT Bezel — Pixel Art</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0d12;
+      font-family: "Courier New", Courier, monospace;
+      color: #d6e4f0;
+      user-select: none;
+    }
+
+    /* Container for whatever you want displayed inside the TV */
+    #tv-screen {
+      position: fixed;
+      background: radial-gradient(circle at 50% 42%, #18222e 0%, #0d131a 68%, #070a0e 100%);
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 1;
+    }
+
+    #screen-content {
+      min-height: 100%;
+      padding: 40px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 18px;
+      user-select: text;
+    }
+
+    /* Subtle CRT phosphor scanlines overlay (optional toggle) */
+    #scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.22) 2px,
+          rgba(0, 0, 0, 0.22) 3px
+        );
+      opacity: 0.6;
+      transition: opacity 0.2s ease;
+    }
+    #scanlines.hidden {
+      opacity: 0;
+    }
+
+    /* Soft CRT glass curvature vignette inside the screen */
+    #glass-vignette {
+      position: fixed;
+      z-index: 3;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 42px rgba(0, 0, 0, 0.72),
+        inset 0 0 110px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Pixel-art bezel canvas sitting ON TOP so curved corners frame your content */
+    #bezel-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      pointer-events: none;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* ---- Demo Screen Styling (replace with your own content!) ---- */
+    h1 {
+      font-size: clamp(22px, 3vw, 38px);
+      letter-spacing: 3px;
+      color: #eef6ff;
+      text-shadow: 0 0 12px rgba(130, 198, 255, 0.35), 2px 2px 0 #090d12;
+    }
+
+    p {
+      max-width: 520px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #9bb4ca;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .crt-btn {
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 10px 18px;
+      color: #dcebf7;
+      background: #1d2d3d;
+      border: 2px solid #6b91ad;
+      box-shadow: 3px 3px 0 #070b10;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .crt-btn:hover {
+      background: #284057;
+      border-color: #a8d2f0;
+    }
+    .crt-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #070b10;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #60798f;
+      margin-top: 4px;
+    }
+
+    /* Styled slim scrollbar inside the TV screen */
+    #tv-screen::-webkit-scrollbar {
+      width: 10px;
+    }
+    #tv-screen::-webkit-scrollbar-track {
+      background: #0c1016;
+    }
+    #tv-screen::-webkit-scrollbar-thumb {
+      background: #3a4c5e;
+      border: 2px solid #0c1016;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========= YOUR CONTENT GOES INSIDE #screen-content ========= -->
+  <div id="tv-screen">
+    <main id="screen-content">
+      <h1>SILVER CRT FRAME</h1>
+      <p>
+        Replace the contents of <code>#screen-content</code> with your own app,
+        page, game, or image gallery. The pixel-art silver frame stays locked
+        to the edges of your browser window.
+      </p>
+      <div class="controls">
+        <button class="crt-btn" id="btn-fullscreen">Toggle Fullscreen</button>
+        <button class="crt-btn" id="btn-scanlines">Toggle Scanlines</button>
+        <button class="crt-btn" id="btn-glare">Toggle Glass Glare</button>
+      </div>
+      <div class="hint">Tip: Press F11 for full screen.</div>
+    </main>
+  </div>
+
+  <!-- Optional CRT atmosphere overlays -->
+  <div id="scanlines"></div>
+  <div id="glass-vignette"></div>
+
+  <!-- Crisp pixel-art silver TV frame -->
+  <canvas id="bezel-canvas"></canvas>
+
+  <script>
+    (() => {
+      // Pixel art scale: each rendered art pixel is PX × PX CSS pixels.
+      // Try 2 for ultra-fine detail, 3 for classic crisp retro, or 4 for chunkier pixels.
+      const PX = 3;
+
+      const canvas = document.getElementById("bezel-canvas");
+      const ctx = canvas.getContext("2d");
+      const screenEl = document.getElementById("tv-screen");
+      const vignetteEl = document.getElementById("glass-vignette");
+      const scanlinesEl = document.getElementById("scanlines");
+
+      let showGlare = true;
+
+      // 14-tone cool brushed metallic silver palette
+      const PALETTE = [
+        [11, 13, 18],    // 0: deepest crevice / gasket black
+        [20, 23, 30],    // 1: dark rubber inner lip
+        [32, 37, 46],    // 2: very dark steel shadow
+        [48, 54, 66],    // 3: deep slate shadow
+        [67, 74, 88],    // 4: dark brushed silver
+        [87, 95, 110],   // 5: mid-dark silver
+        [110, 118, 133], // 6: steel grey
+        [133, 141, 155], // 7: muted silver
+        [156, 164, 177], // 8: classic CRT silver base
+        [176, 184, 196], // 9: light silver
+        [195, 203, 214], // 10: bright brushed silver
+        [213, 220, 229], // 11: high sheen silver
+        [229, 235, 242], // 12: crisp rim highlight
+        [245, 249, 253], // 13: specular glint
+      ];
+
+      // 4×4 Bayer ordered dithering matrix (values 0..15)
+      const BAYER4 = [
+        [0,  8,  2, 10],
+        [12, 4, 14,  6],
+        [3, 11,  1,  9],
+        [15, 7, 13,  5],
+      ];
+
+      // Deterministic hash for brushed metal grain & micro-scratches
+      function hash(x, y) {
+        let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+        n = (n ^ (n >>> 13)) >>> 0;
+        n = Math.imul(n, 1274126177) >>> 0;
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+      }
+
+      function clamp(v, min, max) {
+        return v < min ? min : v > max ? max : v;
+      }
+
+      function ditherIndex(val, x, y) {
+        const scaled = clamp(val, 0, 1) * (PALETTE.length - 1);
+        const base = Math.floor(scaled);
+        const frac = scaled - base;
+        const threshold = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+        return clamp(base + (frac > threshold ? 1 : 0), 0, PALETTE.length - 1);
+      }
+
+      function setPx(data, W, H, x, y, r, g, b, a = 255) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = (y * W + x) * 4;
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+        data[i + 3] = a;
+      }
+
+      function setPal(data, W, H, x, y, idx) {
+        const c = PALETTE[clamp(idx, 0, PALETTE.length - 1)];
+        setPx(data, W, H, x, y, c[0], c[1], c[2], 255);
+      }
+
+      function renderBezel() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const W = Math.ceil(vw / PX);
+        const H = Math.ceil(vh / PX);
+
+        canvas.width = W;
+        canvas.height = H;
+        // Exact integer scaling keeps every art pixel razor-sharp
+        canvas.style.width = `${W * PX}px`;
+        canvas.style.height = `${H * PX}px`;
+
+        // Symmetric responsive frame thicknesses (in art pixels)
+        const marginL = clamp(Math.floor(W * 0.042), 14, 22);
+        const marginR = marginL;
+        const marginT = clamp(Math.floor(H * 0.055), 14, 20);
+        const marginB = marginT;
+
+        // Inner CRT cavity boundaries
+        const sx0 = marginL;
+        const sy0 = marginT;
+        const sx1 = W - marginR;
+        const sy1 = H - marginB;
+
+        const halfW = (sx1 - sx0) / 2;
+        const halfH = (sy1 - sy0) / 2;
+        const cx = (sx0 + sx1) / 2;
+        const cy = (sy0 + sy1) / 2;
+        const R = clamp(Math.floor(Math.min(halfW, halfH) * 0.14), 8, 18);
+
+        // Position HTML screen cleanly behind the curved bezel (1 art px tucked under gasket)
+        const tuck = PX;
+        screenEl.style.left = `${Math.max(0, sx0 * PX - tuck)}px`;
+        screenEl.style.top = `${Math.max(0, sy0 * PX - tuck)}px`;
+        screenEl.style.width = `${Math.max(0, (sx1 - sx0) * PX + tuck * 2)}px`;
+        screenEl.style.height = `${Math.max(0, (sy1 - sy0) * PX + tuck * 2)}px`;
+
+        vignetteEl.style.left = screenEl.style.left;
+        vignetteEl.style.top = screenEl.style.top;
+        vignetteEl.style.width = screenEl.style.width;
+        vignetteEl.style.height = screenEl.style.height;
+
+        const img = ctx.createImageData(W, H);
+        const data = img.data;
+
+        // Top-left directional light vector
+        const LX = -0.62;
+        const LY = -0.78;
+
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const px = x + 0.5 - cx;
+            const py = y + 0.5 - cy;
+            const nx = clamp(px / halfW, -1.2, 1.2);
+            const ny = clamp(py / halfH, -1.2, 1.2);
+
+            // Subtle classic CRT curved screen edge bow
+            const bowX = Math.min(1, nx * nx);
+            const bowY = Math.min(1, ny * ny);
+            const pinchX = bowY * 2.0;
+            const pinchY = bowX * 1.6;
+
+            const dx = Math.abs(px) + pinchX - (halfW - R);
+            const dy = Math.abs(py) + pinchY - (halfH - R);
+            const qx = Math.max(dx, 0);
+            const qy = Math.max(dy, 0);
+            const d = Math.hypot(qx, qy) + Math.min(Math.max(dx, dy), 0) - R;
+
+            // Outward normal from inner screen edge
+            let nX = 0;
+            let nY = 0;
+            if (dx > 0 || dy > 0) {
+              const len = Math.hypot(qx, qy) || 1;
+              nX = (qx / len) * Math.sign(px);
+              nY = (qy / len) * Math.sign(py);
+            } else if (dx > dy) {
+              nX = Math.sign(px);
+            } else {
+              nY = Math.sign(py);
+            }
+
+            // Inside the glass cavity (transparent hole + inner shadow + optional pixel glass glare)
+            if (d < 0) {
+              const depthIn = -d;
+              if (depthIn < 3.5) {
+                const b = BAYER4[y & 3][x & 3] / 16;
+                if (depthIn < 1.3) {
+                  setPx(data, W, H, x, y, 4, 6, 10, 210);
+                } else if (depthIn < 2.3 && b < 0.7) {
+                  setPx(data, W, H, x, y, 4, 6, 10, 120);
+                } else if (b < 0.35) {
+                  setPx(data, W, H, x, y, 4, 6, 10, 65);
+                }
+              } else if (showGlare) {
+                const diag = (x / W) + (y / H);
+                const band1 = Math.abs(diag - 0.34);
+                const band2 = Math.abs(diag - 0.41);
+                const inTopLeft = (x - sx0) < halfW * 0.72 && (y - sy0) < halfH * 0.72;
+                if (inTopLeft && (band1 < 0.022 || band2 < 0.01)) {
+                  const b = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+                  if (b < (band1 < 0.022 ? 0.32 : 0.22)) {
+                    setPx(data, W, H, x, y, 220, 238, 255, 22);
+                  }
+                }
+                if (depthIn > 4 && depthIn < 7 && px < -halfW * 0.55 && py < -halfH * 0.55) {
+                  const spec = Math.max(0, -(nX * LX + nY * LY));
+                  const b = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+                  if (spec > 0.78 && b < 0.32) {
+                    setPx(data, W, H, x, y, 230, 242, 255, 38);
+                  }
+                }
+              }
+              continue;
+            }
+
+            // Distance from outer viewport edge for outer metallic rim & molded seam
+            const outerEdge = Math.min(x, y, W - 1 - x, H - 1 - y);
+
+            // Deterministic horizontal brushed-aluminum pixel grain
+            const rowStreak = (hash(Math.floor(x / 7), y) - 0.5) * 0.09;
+            const fineGrain = (hash(x, y) - 0.5) * 0.045;
+            const grain = rowStreak + fineGrain;
+
+            let tone = 0.55;
+
+            if (d < 1.35) {
+              // Zone 1: Deep inner dark rubber/plastic gasket rim
+              const bounce = clamp((nX * LX + nY * LY) * -0.5 + 0.5, 0, 1);
+              tone = 0.02 + bounce * 0.07;
+            } else if (d < 2.2) {
+              // Zone 2: Sharp dark recess catching faint bottom-right silver bounce
+              const bounce = clamp(-(nX * LX + nY * LY), 0, 1);
+              tone = 0.09 + bounce * 0.16;
+            } else if (d < 7.2) {
+              // Zone 3: 3D sloped inner silver chamfer facing inward toward the glass
+              const t = (d - 2.2) / 5.0;
+              const slopeLight = (-nX) * LX + (-nY) * LY;
+              tone = 0.44 + slopeLight * 0.36 + t * 0.13 + grain * 0.7;
+
+              if (d > 4.2 && d < 5.05 && slopeLight > 0.25) {
+                tone += 0.10;
+              }
+              if (t < 0.2) {
+                tone -= (0.2 - t) * 0.55;
+              }
+            } else if (d < 9.0) {
+              // Zone 4: Crisp outer beveled silver lip/ridge around the screen
+              const ridgeLight = nX * LX + nY * LY;
+              tone = 0.74 + ridgeLight * 0.20 + grain * 0.4;
+              if (ridgeLight > 0.45 && d < 8.1) {
+                tone = 0.96;
+              } else if (ridgeLight < -0.55 && d >= 8.0) {
+                tone -= 0.18;
+              }
+            } else if (d < 10.2) {
+              // Engraved groove right outside the inner lip
+              const lit = nX * LX + nY * LY;
+              tone = lit < 0 ? 0.34 : 0.46;
+            } else {
+              // Zone 5: Pure brushed silver frame face
+              const gradX = 1 - x / W;
+              const gradY = 1 - y / H;
+              const sheen = gradX * 0.18 + gradY * 0.24;
+              const band = Math.sin((x * 0.012 + y * 0.022) * Math.PI) * 0.06;
+              tone = 0.48 + sheen + band + grain;
+
+              if (d < 11.4 && (nX * LX + nY * LY) >= -0.1) {
+                tone += 0.14;
+              }
+
+              // Outer molding groove hugging the edge of the viewport
+              if (outerEdge === 3) {
+                tone -= 0.22;
+              } else if (outerEdge === 4) {
+                tone += 0.10;
+              } else if (outerEdge === 1) {
+                tone = (x < W / 2 || y < H / 2) ? 0.80 : 0.32;
+              } else if (outerEdge === 0) {
+                tone = 0.12;
+              }
+
+              // Subtle diagonal molded plastic seam lines at the 4 corners
+              const cornerDist = Math.abs(Math.abs(px) - halfW - (Math.abs(py) - halfH));
+              if (dx > 1 && dy > 1 && cornerDist < 0.85 && outerEdge > 2) {
+                tone -= 0.21;
+              } else if (dx > 1 && dy > 1 && cornerDist >= 0.85 && cornerDist < 1.8 && outerEdge > 2) {
+                tone += 0.11;
+              }
+
+              // Occasional faint vintage micro-scratches on brushed silver
+              if (hash(Math.floor(x / 3), y) > 0.9965 && outerEdge > 4) {
+                tone += hash(x, y * 3) > 0.5 ? 0.12 : -0.12;
+              }
+            }
+
+            setPal(data, W, H, x, y, ditherIndex(tone, x, y));
+          }
+        }
+
+        ctx.putImageData(img, 0, 0);
+      }
+
+      // Demo button controls
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      document.getElementById("btn-scanlines").addEventListener("click", () => {
+        scanlinesEl.classList.toggle("hidden");
+      });
+
+      document.getElementById("btn-glare").addEventListener("click", () => {
+        showGlare = !showGlare;
+        renderBezel();
+      });
+
+      // Keep bezel razor-sharp on resize & fullscreen transitions
+      let resizeRaf = 0;
+      window.addEventListener("resize", () => {
+        cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(renderBezel);
+      });
+
+      renderBezel();
+    })();
+  </script>
+</body>
+</html>
